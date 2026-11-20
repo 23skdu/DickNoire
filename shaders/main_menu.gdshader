@@ -41,7 +41,7 @@ void fragment() {
 
 	// Vignette (crime-scene spotlight)
 	vec2 c = UV - 0.5;
-	float vig = smoothstep(0.85, 0.25, length(c) * 1.5);
+	float vig = 1.0 - smoothstep(0.25, 0.85, length(c) * 1.5);
 	noir *= mix(1.0, vig, vignette_strength);
 
 	COLOR = vec4(clamp(noir, 0.0, 1.0), col.a);

@@ -33,7 +33,7 @@ void fragment() {
 
 	// vignette
 	vec2 c = uv - 0.5;
-	float vig = smoothstep(0.8, 0.2, length(c) * 1.4);
+	float vig = 1.0 - smoothstep(0.2, 0.8, length(c) * 1.4);
 	noir *= mix(1.0, vig, vignette_strength);
 
 	ALBEDO = clamp(noir, 0.0, 1.0);
