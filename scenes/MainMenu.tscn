@@ -52,3 +52,32 @@ offset_bottom = 120.0
 grow_horizontal = 2
 grow_vertical = 2
 alignment = 1
+
+[node name="SettingsPanel" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = -60.0
+offset_right = 150.0
+offset_bottom = 60.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="SettingsPanel"]
+
+[node name="Label" type="Label" parent="SettingsPanel/VBox"]
+text = "Master Volume"
+
+[node name="Volume" type="HSlider" parent="SettingsPanel/VBox"]
+min_value = 0.0
+max_value = 1.0
+step = 0.05
+value = 1.0
+
+[node name="CloseSettings" type="Button" parent="SettingsPanel/VBox"]
+text = "Close"
