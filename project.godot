@@ -13,6 +13,10 @@ config/icon="res://favicon.ico"
 
 GameManager="*res://scripts/GameManager.gd"
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://locales/en.en.translation")
+
 [rendering]
 
 renderer/rendering_method="forward_plus"
