@@ -17,6 +17,6 @@ func _ready() -> void:
 
 func interact(player: Node3D) -> void:
 	if not GameManager.has_clue(clue_id):
-		GameManager.collect_clue(clue_id)
+		GameManager.collect_clue(clue_id, description)
 		collected.emit(clue_id)
 	queue_free()

@@ -36,3 +36,12 @@ text = "Clues: 0"
 offset_left = 10.0
 offset_top = 40.0
 text = ""
+
+[node name="Inventory" type="PanelContainer" parent="HUD"]
+visible = false
+offset_left = 10.0
+offset_top = 80.0
+offset_right = 320.0
+offset_bottom = 280.0
+
+[node name="VBox" type="VBoxContainer" parent="HUD/Inventory"]

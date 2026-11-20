@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CaseData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/CaseData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+chapter = 1
+title = "The Cigarette Case"
+summary = "A missing cigarette case leads Dick Noire into the docks."
+clue_ids = PackedStringArray("cigarette_case")

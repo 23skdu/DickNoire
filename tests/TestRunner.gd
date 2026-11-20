@@ -9,12 +9,16 @@ func _ready() -> void:
 		"res://scripts/Player.gd",
 		"res://scripts/Game.gd",
 		"res://scripts/MainMenu.gd",
+		"res://scripts/CaseData.gd",
 	]
 	var scenes := [
 		"res://scenes/MainMenu.tscn",
 		"res://scenes/Game.tscn",
 		"res://scenes/Room.tscn",
 		"res://scenes/Clue.tscn",
+	]
+	var resources := [
+		"res://resources/cases/case_1.tres",
 	]
 	for s in scripts:
 		var r = load(s)
@@ -28,5 +32,11 @@ func _ready() -> void:
 			push_error("Failed to load scene: " + sc)
 			get_tree().quit(1)
 			return
-	print("All scripts and scenes loaded successfully.")
+	for res in resources:
+		var r = load(res)
+		if r == null:
+			push_error("Failed to load resource: " + res)
+			get_tree().quit(1)
+			return
+	print("All scripts, scenes, and resources loaded successfully.")
 	get_tree().quit(0)
