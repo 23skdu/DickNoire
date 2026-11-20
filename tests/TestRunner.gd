@@ -22,6 +22,9 @@ func _ready() -> void:
 		"res://scenes/rooms/office.tscn",
 		"res://scenes/rooms/docks.tscn",
 		"res://scenes/rooms/warehouse.tscn",
+		"res://scenes/rooms/blue_parrot.tscn",
+		"res://scenes/rooms/mansion.tscn",
+		"res://scenes/rooms/precinct.tscn",
 		"res://tests/UnitTests.tscn",
 	]
 	var resources := [
