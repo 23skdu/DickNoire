@@ -1,6 +1,6 @@
 extends "res://scripts/Interactable.gd"
 
-@export var target_scene: String = ""
+@export var target_room: String = ""
 @export var target_spawn: String = "DefaultSpawn"
 
 func _ready() -> void:
@@ -18,7 +18,9 @@ func _ready() -> void:
 	add_child(col)
 
 func interact(_player: Node3D) -> void:
-	if target_scene == "":
+	if target_room == "":
 		return
+	GameManager.pending_room = target_room
 	GameManager.pending_spawn = target_spawn
-	get_tree().change_scene_to_file(target_scene)
+	GameManager.current_room = target_room
+	get_tree().change_scene_to_file("res://scenes/Game.tscn")

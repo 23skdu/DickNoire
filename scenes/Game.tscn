@@ -14,7 +14,7 @@ shader = ExtResource("4")
 [node name="Game" type="Node3D"]
 script = ExtResource("1")
 
-[node name="Room" parent="." instance=ExtResource("3")]
+[node name="RoomContainer" type="Node3D" parent="."]
 
 [node name="Spawns" type="Node3D" parent="."]
 

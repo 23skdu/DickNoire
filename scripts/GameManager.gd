@@ -1,8 +1,10 @@
 extends Node
 
 var current_chapter := 1
+var current_room: String = "office"
 var clues: Array[Dictionary] = []
 var pending_spawn: String = "DefaultSpawn"
+var pending_room: String = "office"
 var current_case: Resource = null
 
 func _ready() -> void:
@@ -33,6 +35,9 @@ func _setup_input() -> void:
 
 func start_chapter(n: int) -> void:
 	current_chapter = n
+	current_room = "office"
+	pending_room = "office"
+	pending_spawn = "DefaultSpawn"
 	clues.clear()
 	_load_case(n)
 	get_tree().change_scene_to_file("res://scenes/Game.tscn")

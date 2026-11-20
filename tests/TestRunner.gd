@@ -17,6 +17,11 @@ func _ready() -> void:
 		"res://scenes/Game.tscn",
 		"res://scenes/Room.tscn",
 		"res://scenes/Clue.tscn",
+		"res://scenes/Door.tscn",
+		"res://scenes/NPC.tscn",
+		"res://scenes/rooms/office.tscn",
+		"res://scenes/rooms/docks.tscn",
+		"res://scenes/rooms/warehouse.tscn",
 	]
 	var resources := [
 		"res://resources/cases/case_1.tres",

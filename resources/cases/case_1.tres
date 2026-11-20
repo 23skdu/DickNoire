@@ -7,4 +7,4 @@ script = ExtResource("1")
 chapter = 1
 title = "The Cigarette Case"
 summary = "A missing cigarette case leads Dick Noire into the docks."
-clue_ids = PackedStringArray("cigarette_case")
+clue_ids = PackedStringArray("cigarette_case", "ledger", "photo")

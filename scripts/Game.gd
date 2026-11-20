@@ -22,10 +22,22 @@ var presented_clues: Array[String] = []
 
 func _ready() -> void:
 	add_to_group("game")
+	var room_name = GameManager.pending_room
+	var room_path = "res://scenes/rooms/%s.tscn" % room_name.capitalize()
+	if not ResourceLoader.exists(room_path):
+		room_path = "res://scenes/rooms/office.tscn"
+	var room_scene = load(room_path)
+	if room_scene:
+		var room_instance = room_scene.instantiate()
+		$RoomContainer.add_child(room_instance)
 	var sp = get_node_or_null("Spawns/" + GameManager.pending_spawn)
+	# spawns are inside room container now
+	if sp == null:
+		sp = get_node_or_null("RoomContainer/Spawns/" + GameManager.pending_spawn)
 	if sp != null:
 		player.global_position = sp.global_position
 	GameManager.pending_spawn = "DefaultSpawn"
+	GameManager.pending_room = GameManager.current_room
 	dialogue_next.pressed.connect(_on_dialogue_next)
 	dialogue_present.pressed.connect(_on_dialogue_present)
 	dialogue_close.pressed.connect(_on_dialogue_close)
