@@ -24,6 +24,16 @@ func _ready() -> void:
 			file_name = dir.get_next()
 		dir.list_dir_end()
 
+	if GameManager.has_save():
+		var cont_btn := Button.new()
+		cont_btn.text = "Continue"
+		cont_btn.custom_minimum_size = Vector2(260, 40)
+		cont_btn.pressed.connect(func():
+			if GameManager.load_game():
+				get_tree().change_scene_to_file("res://scenes/Game.tscn")
+		)
+		vbox.add_child(cont_btn)
+
 	var quit_btn := Button.new()
 	quit_btn.text = "Quit"
 	quit_btn.pressed.connect(func(): get_tree().quit())

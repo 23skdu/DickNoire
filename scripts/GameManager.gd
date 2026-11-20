@@ -37,6 +37,30 @@ func start_chapter(n: int) -> void:
 	_load_case(n)
 	get_tree().change_scene_to_file("res://scenes/Game.tscn")
 
+func save_game() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("game", "chapter", current_chapter)
+	var ids: PackedStringArray = PackedStringArray()
+	for c in clues:
+		ids.append(str(c.get("id", "")))
+	cfg.set_value("game", "clues", ids)
+	cfg.save("user://save.cfg")
+
+func load_game() -> bool:
+	var cfg := ConfigFile.new()
+	if cfg.load("user://save.cfg") != OK:
+		return false
+	current_chapter = int(cfg.get_value("game", "chapter", 1))
+	clues.clear()
+	var ids = cfg.get_value("game", "clues", PackedStringArray())
+	for id in ids:
+		clues.append({"id": str(id), "description": ""})
+	_load_case(current_chapter)
+	return true
+
+func has_save() -> bool:
+	return FileAccess.file_exists("user://save.cfg")
+
 func _load_case(n: int) -> void:
 	var path := "res://resources/cases/case_%d.tres" % n
 	if ResourceLoader.exists(path):
@@ -47,6 +71,7 @@ func _load_case(n: int) -> void:
 func collect_clue(id: String, description: String = "") -> void:
 	if not has_clue(id):
 		clues.append({"id": id, "description": description})
+		save_game()
 
 func has_clue(id: String) -> bool:
 	for c in clues:
