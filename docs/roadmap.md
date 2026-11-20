@@ -22,4 +22,4 @@ All 10 new steps are complete. Remaining work is polish and content.
 - Co-op detectives
 - Branching cases
 - Mod support
-- Full Chapter 2 implementation
+- Full Chapter 2 NPC placement
