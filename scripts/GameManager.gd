@@ -16,6 +16,7 @@ func _setup_input() -> void:
 		"move_right": KEY_D,
 		"interact": KEY_E,
 		"inventory": KEY_I,
+		"deduction": KEY_TAB,
 		"pause": KEY_ESCAPE,
 	}
 	for action in bindings:

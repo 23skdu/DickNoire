@@ -5,18 +5,35 @@ extends Node3D
 @onready var player: CharacterBody3D = $Player
 @onready var inventory_panel: PanelContainer = $HUD/Inventory
 @onready var inventory_vbox: VBoxContainer = $HUD/Inventory/VBox
+@onready var dialogue_panel: PanelContainer = $HUD/Dialogue
+@onready var dialogue_text: Label = $HUD/Dialogue/VBox/Text
+@onready var dialogue_next: Button = $HUD/Dialogue/VBox/Buttons/Next
+@onready var dialogue_present: Button = $HUD/Dialogue/VBox/Buttons/Present
+@onready var dialogue_close: Button = $HUD/Dialogue/VBox/Buttons/Close
+@onready var deduction_panel: PanelContainer = $HUD/Deduction
+@onready var deduction_clues: VBoxContainer = $HUD/Deduction/VBox/Clues
+@onready var deduction_conclude: Button = $HUD/Deduction/VBox/Conclude
+
+var current_npc = null
+var presented_clues: Array[String] = []
 
 func _ready() -> void:
+	add_to_group("game")
 	var sp = get_node_or_null("Spawns/" + GameManager.pending_spawn)
 	if sp != null:
 		player.global_position = sp.global_position
 	GameManager.pending_spawn = "DefaultSpawn"
+	dialogue_next.pressed.connect(_on_dialogue_next)
+	dialogue_present.pressed.connect(_on_dialogue_present)
+	dialogue_close.pressed.connect(_on_dialogue_close)
+	deduction_conclude.pressed.connect(_on_deduction_conclude)
 	set_process(true)
 
 func _process(_delta: float) -> void:
 	hud_label.text = "Chapter %d | Clues: %d" % [GameManager.current_chapter, GameManager.clues.size()]
-	if player.current_interactable != null:
-		prompt_label.text = player.current_interactable.get_prompt() if player.current_interactable.has_method("get_prompt") else "Interact"
+	if player.current_interactable != null and not dialogue_panel.visible and not deduction_panel.visible:
+		var it = player.current_interactable
+		prompt_label.text = it.get_prompt() if it.has_method("get_prompt") else "Interact"
 		prompt_label.visible = true
 	else:
 		prompt_label.visible = false
@@ -24,6 +41,54 @@ func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("inventory"):
 		inventory_panel.visible = not inventory_panel.visible
 		_refresh_inventory()
+	if Input.is_action_just_pressed("deduction"):
+		deduction_panel.visible = not deduction_panel.visible
+		_refresh_deduction()
+
+func open_dialogue(npc) -> void:
+	current_npc = npc
+	current_npc.reset_dialogue()
+	dialogue_panel.visible = true
+	presented_clues.clear()
+	_update_dialogue_text()
+
+func _update_dialogue_text() -> void:
+	if current_npc == null:
+		return
+	dialogue_text.text = "%s: %s" % [current_npc.npc_name, current_npc.current_line()]
+
+func _on_dialogue_next() -> void:
+	if current_npc == null:
+		return
+	if not current_npc.advance():
+		dialogue_panel.visible = false
+		current_npc = null
+	else:
+		_update_dialogue_text()
+
+func _on_dialogue_present() -> void:
+	if current_npc == null:
+		return
+	# Present first un-presented clue
+	var to_present := ""
+	for c in GameManager.clues:
+		var id = c.get("id", "")
+		if not presented_clues.has(id):
+			to_present = id
+			break
+	if to_present == "":
+		dialogue_text.text = "%s: You have nothing new to show me." % current_npc.npc_name
+		return
+	presented_clues.append(to_present)
+	var desc = GameManager.get_clue_description(to_present)
+	if current_npc.contradiction_clue == to_present:
+		dialogue_text.text = "%s: ...You got me. That changes everything." % current_npc.npc_name
+	else:
+		dialogue_text.text = "%s: Hmm, interesting. (%s)" % [current_npc.npc_name, desc]
+
+func _on_dialogue_close() -> void:
+	dialogue_panel.visible = false
+	current_npc = null
 
 func _refresh_inventory() -> void:
 	for child in inventory_vbox.get_children():
@@ -36,3 +101,25 @@ func _refresh_inventory() -> void:
 		var lbl := Label.new()
 		lbl.text = "(no clues collected)"
 		inventory_vbox.add_child(lbl)
+
+func _refresh_deduction() -> void:
+	for child in deduction_clues.get_children():
+		child.queue_free()
+	for c in GameManager.clues:
+		var lbl := Label.new()
+		lbl.text = "• %s" % c.get("id", "")
+		deduction_clues.add_child(lbl)
+	if GameManager.clues.is_empty():
+		var lbl := Label.new()
+		lbl.text = "(collect clues first)"
+		deduction_clues.add_child(lbl)
+
+func _on_deduction_conclude() -> void:
+	if GameManager.clues.size() >= 1:
+		deduction_panel.visible = false
+		# Simple success feedback
+		prompt_label.text = "Case concluded!"
+		prompt_label.visible = true
+	else:
+		prompt_label.text = "Not enough evidence."
+		prompt_label.visible = true

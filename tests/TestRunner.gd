@@ -10,6 +10,7 @@ func _ready() -> void:
 		"res://scripts/Game.gd",
 		"res://scripts/MainMenu.gd",
 		"res://scripts/CaseData.gd",
+		"res://scripts/NPC.gd",
 	]
 	var scenes := [
 		"res://scenes/MainMenu.tscn",
