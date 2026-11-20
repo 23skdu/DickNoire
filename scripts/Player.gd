@@ -2,16 +2,25 @@ extends CharacterBody3D
 
 const SPEED := 5.0
 const MOUSE_SENSITIVITY := 0.002
+const INTERACT_RANGE := 2.5
 
 var yaw := 0.0
 var pitch := 0.0
+var current_interactable: Node = null
 
 @onready var camera: Camera3D = $Camera3D
+var interact_ray: RayCast3D
 
 func _ready() -> void:
 	add_to_group("player")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	$CollisionShape3D.shape = CapsuleShape3D.new()
+
+	interact_ray = RayCast3D.new()
+	interact_ray.target_position = Vector3(0, 0, -INTERACT_RANGE)
+	interact_ray.collide_with_areas = true
+	interact_ray.collide_with_bodies = true
+	camera.add_child(interact_ray)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
@@ -36,3 +45,15 @@ func _physics_process(delta: float) -> void:
 
 	velocity.y -= 9.8 * delta
 	move_and_slide()
+
+func _process(_delta: float) -> void:
+	current_interactable = null
+	if interact_ray.is_colliding():
+		var collider := interact_ray.get_collider()
+		if collider != null and collider.has_method("interact"):
+			current_interactable = collider
+		elif collider != null and collider.get_parent() != null and collider.get_parent().has_method("interact"):
+			current_interactable = collider.get_parent()
+
+	if Input.is_action_just_pressed("interact") and current_interactable != null:
+		current_interactable.interact(self)

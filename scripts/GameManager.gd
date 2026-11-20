@@ -2,6 +2,7 @@ extends Node
 
 var current_chapter := 1
 var clues_found: Array[String] = []
+var pending_spawn: String = "DefaultSpawn"
 
 func _ready() -> void:
 	_setup_input()
