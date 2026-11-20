@@ -121,3 +121,24 @@ text = "Deduction Board"
 
 [node name="Conclude" type="Button" parent="HUD/Deduction/VBox"]
 text = "Conclude"
+
+[node name="Accusation" type="PanelContainer" parent="HUD"]
+visible = false
+offset_left = 10.0
+offset_top = 430.0
+offset_right = 320.0
+offset_bottom = 560.0
+
+[node name="VBox" type="VBoxContainer" parent="HUD/Accusation"]
+
+[node name="Title" type="Label" parent="HUD/Accusation/VBox"]
+text = "Accusation"
+
+[node name="Suspect1" type="Button" parent="HUD/Accusation/VBox"]
+text = "Accuse Mara Voss"
+
+[node name="Suspect2" type="Button" parent="HUD/Accusation/VBox"]
+text = "Accuse Unknown"
+
+[node name="Outcome" type="Label" parent="HUD/Accusation/VBox"]
+text = ""

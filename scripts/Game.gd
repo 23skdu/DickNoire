@@ -13,6 +13,10 @@ extends Node3D
 @onready var deduction_panel: PanelContainer = $HUD/Deduction
 @onready var deduction_clues: VBoxContainer = $HUD/Deduction/VBox/Clues
 @onready var deduction_conclude: Button = $HUD/Deduction/VBox/Conclude
+@onready var accusation_panel: PanelContainer = $HUD/Accusation
+@onready var accusation_outcome: Label = $HUD/Accusation/VBox/Outcome
+@onready var accuse_mara: Button = $HUD/Accusation/VBox/Suspect1
+@onready var accuse_unknown: Button = $HUD/Accusation/VBox/Suspect2
 @onready var footstep_player: AudioStreamPlayer = $Audio/FootstepPlayer
 @onready var clue_player: AudioStreamPlayer = $Audio/CluePlayer
 
@@ -42,6 +46,8 @@ func _ready() -> void:
 	dialogue_present.pressed.connect(_on_dialogue_present)
 	dialogue_close.pressed.connect(_on_dialogue_close)
 	deduction_conclude.pressed.connect(_on_deduction_conclude)
+	accuse_mara.pressed.connect(func(): _on_accuse("Mara Voss"))
+	accuse_unknown.pressed.connect(func(): _on_accuse("Unknown"))
 	set_process(true)
 
 func _process(delta: float) -> void:
@@ -60,6 +66,8 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("deduction"):
 		deduction_panel.visible = not deduction_panel.visible
 		_refresh_deduction()
+	if Input.is_action_just_pressed("accusation"):
+		accusation_panel.visible = not accusation_panel.visible
 
 func play_footstep() -> void:
 	if footstep_cooldown <= 0.0:
@@ -113,6 +121,17 @@ func _on_dialogue_present() -> void:
 func _on_dialogue_close() -> void:
 	dialogue_panel.visible = false
 	current_npc = null
+
+func _on_accuse(suspect: String) -> void:
+	var has_all = GameManager.clues.size() >= 3
+	if suspect == "Mara Voss" and has_all:
+		accusation_outcome.text = "Correct! Mara Voss is guilty. Reputation +10."
+		GameManager.reputation += 10
+		GameManager.save_game()
+	else:
+		accusation_outcome.text = "Wrong accusation. The case remains unsolved."
+		GameManager.reputation -= 5
+		GameManager.save_game()
 
 func _refresh_inventory() -> void:
 	for child in inventory_vbox.get_children():

@@ -6,6 +6,7 @@ var clues: Array[Dictionary] = []
 var pending_spawn: String = "DefaultSpawn"
 var pending_room: String = "office"
 var current_case: Resource = null
+var reputation: int = 0
 
 func _ready() -> void:
 	_setup_input()
@@ -19,6 +20,7 @@ func _setup_input() -> void:
 		"interact": KEY_E,
 		"inventory": KEY_I,
 		"deduction": KEY_TAB,
+		"accusation": KEY_F,
 		"pause": KEY_ESCAPE,
 	}
 	for action in bindings:
