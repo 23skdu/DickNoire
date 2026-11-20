@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CaseData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/CaseData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+chapter = 5
+title = "Case 5"
+summary = "Chapter 5 of Dick Noire."
+clue_ids = PackedStringArray("clue_5_a", "clue_5_b", "clue_5_c", "clue_5_d")

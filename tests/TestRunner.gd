@@ -27,6 +27,15 @@ func _ready() -> void:
 	var resources := [
 		"res://resources/cases/case_1.tres",
 		"res://resources/cases/case_2.tres",
+		"res://resources/cases/case_3.tres",
+		"res://resources/cases/case_4.tres",
+		"res://resources/cases/case_5.tres",
+		"res://resources/cases/case_6.tres",
+		"res://resources/cases/case_7.tres",
+		"res://resources/cases/case_8.tres",
+		"res://resources/cases/case_9.tres",
+		"res://resources/cases/case_10.tres",
+		"res://resources/cases/case_11.tres",
 	]
 	for s in scripts:
 		var r = load(s)
