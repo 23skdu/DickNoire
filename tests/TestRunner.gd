@@ -22,9 +22,11 @@ func _ready() -> void:
 		"res://scenes/rooms/office.tscn",
 		"res://scenes/rooms/docks.tscn",
 		"res://scenes/rooms/warehouse.tscn",
+		"res://tests/UnitTests.tscn",
 	]
 	var resources := [
 		"res://resources/cases/case_1.tres",
+		"res://resources/cases/case_2.tres",
 	]
 	for s in scripts:
 		var r = load(s)

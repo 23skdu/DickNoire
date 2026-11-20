@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CaseData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/CaseData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+chapter = 2
+title = "The Neon Widow"
+summary = "A jazz singer vanishes after her final set at the Blue Parrot."
+clue_ids = PackedStringArray("setlist_note", "locket", "blackmail_letter", "photo_alibi")
