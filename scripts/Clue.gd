@@ -15,8 +15,11 @@ func _ready() -> void:
 	col.shape = SphereShape3D.new()
 	add_child(col)
 
-func interact(player: Node3D) -> void:
+func interact(_player: Node3D) -> void:
 	if not GameManager.has_clue(clue_id):
 		GameManager.collect_clue(clue_id, description)
 		collected.emit(clue_id)
+		var game = get_tree().get_first_node_in_group("game")
+		if game and game.has_method("play_clue"):
+			game.play_clue()
 	queue_free()

@@ -13,8 +13,11 @@ extends Node3D
 @onready var deduction_panel: PanelContainer = $HUD/Deduction
 @onready var deduction_clues: VBoxContainer = $HUD/Deduction/VBox/Clues
 @onready var deduction_conclude: Button = $HUD/Deduction/VBox/Conclude
+@onready var footstep_player: AudioStreamPlayer = $Audio/FootstepPlayer
+@onready var clue_player: AudioStreamPlayer = $Audio/CluePlayer
 
 var current_npc = null
+var footstep_cooldown: float = 0.0
 var presented_clues: Array[String] = []
 
 func _ready() -> void:
@@ -29,7 +32,8 @@ func _ready() -> void:
 	deduction_conclude.pressed.connect(_on_deduction_conclude)
 	set_process(true)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	footstep_cooldown = max(0.0, footstep_cooldown - delta)
 	hud_label.text = "Chapter %d | Clues: %d" % [GameManager.current_chapter, GameManager.clues.size()]
 	if player.current_interactable != null and not dialogue_panel.visible and not deduction_panel.visible:
 		var it = player.current_interactable
@@ -44,6 +48,14 @@ func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("deduction"):
 		deduction_panel.visible = not deduction_panel.visible
 		_refresh_deduction()
+
+func play_footstep() -> void:
+	if footstep_cooldown <= 0.0:
+		footstep_player.play()
+		footstep_cooldown = 0.35
+
+func play_clue() -> void:
+	clue_player.play()
 
 func open_dialogue(npc) -> void:
 	current_npc = npc

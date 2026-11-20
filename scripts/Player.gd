@@ -39,6 +39,9 @@ func _physics_process(delta: float) -> void:
 		dir = dir.normalized()
 		velocity.x = dir.x * SPEED
 		velocity.z = dir.z * SPEED
+		var game = get_tree().get_first_node_in_group("game")
+		if game and game.has_method("play_footstep"):
+			game.play_footstep()
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, SPEED)
 		velocity.z = move_toward(velocity.z, 0.0, SPEED)
