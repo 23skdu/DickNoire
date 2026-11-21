@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Git pre-commit hook for Dick Noire.
+# Runs all quality and accuracy gates defined in the Makefile.
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+
+echo "[pre-commit] Running Dick Noire quality and accuracy gates..."
+make precommit
+echo "[pre-commit] All gates passed."

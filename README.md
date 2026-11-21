@@ -14,6 +14,8 @@ godot --path . --headless
 
 ## Development
 
+- `make install-tools` — installs Homebrew utilities for Godot development (`oxipng`, `pngquant`, `optipng`, `glslang`, `spirv-tools`, `actionlint`, `shellcheck`, `jq`, `ffmpeg`).
+- `make install-hooks` — installs the Git `pre-commit` hook so every commit passes all quality gates.
 - `make test` — runs the headless test scenes (`tests/TestRunner.tscn`,
   `tests/UnitTests.tscn`).
 - `make check-deadcode` — checks scripts for unused functions.
@@ -24,6 +26,7 @@ godot --path . --headless
 
 - `docs/design.md` — the main design document (includes chapter designs).
 - `docs/roadmap.md` — the project roadmap.
+- `docs/gates.md` — CI/CD quality and accuracy gates.
 
 ## License
 
