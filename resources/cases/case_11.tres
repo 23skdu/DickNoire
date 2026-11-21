@@ -1,10 +1,71 @@
-[gd_resource type="Resource" script_class="CaseData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CaseData" format=3]
 
-[ext_resource type="Script" path="res://scripts/CaseData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ClueData.gd" id="1_mmsli"]
+[ext_resource type="Script" path="res://scripts/CaseData.gd" id="2_0hitu"]
+[ext_resource type="Script" path="res://scripts/SuspectData.gd" id="3_477pi"]
+
+[sub_resource type="Resource" id="Resource_rpc7i"]
+script = ExtResource("1_mmsli")
+id = "master_ledger"
+title = "Master Ledger"
+description = "The master ledger tying every case to one account: 'M.V. Holdings'."
+icon = "ledger"
+
+[sub_resource type="Resource" id="Resource_tf2ub"]
+script = ExtResource("1_mmsli")
+id = "voss_letter"
+title = "Voss Letter"
+description = "A letter from the councilman: 'Mara runs it all. I only signed.'"
+room = "mansion"
+
+[sub_resource type="Resource" id="Resource_i7fjs"]
+script = ExtResource("1_mmsli")
+id = "harbor_photo"
+title = "Harbor Photo"
+description = "A photo of Mara Voss paying off Gaffney, Brannigan and Silk on one pier."
+room = "docks"
+icon = "photo"
+
+[sub_resource type="Resource" id="Resource_aqrdy"]
+script = ExtResource("1_mmsli")
+id = "smoking_gun"
+title = "Smoking Gun"
+description = "A pearl-handled revolver registered to M.V. Holdings."
+room = "warehouse"
+icon = "revolver"
+
+[sub_resource type="Resource" id="Resource_7ur06"]
+script = ExtResource("3_477pi")
+name = "Mara Voss"
+archetype = "femme_fatale"
+room = "warehouse"
+dialogue = PackedStringArray("You always come back to me, Noire.", "I\'m a businesswoman. Nothing more.", "Prove a thing. I dare you.")
+contradiction_clue = "harbor_photo"
+confession = "Every racket in this city paid me. You were the only thing I couldn't buy."
+
+[sub_resource type="Resource" id="Resource_cn8hk"]
+script = ExtResource("3_477pi")
+name = "Councilman Voss"
+archetype = "aristocrat"
+room = "mansion"
+dialogue = PackedStringArray("Prison was educational, detective.", "My cousin is a respectable woman.", "I\'ve said all I\'ll say.")
+contradiction_clue = "voss_letter"
+confession = "Mara ran it all from the start. I was just the name on the door."
+
+[sub_resource type="Resource" id="Resource_egdxm"]
+script = ExtResource("3_477pi")
+name = "Silk Malone"
+room = "blue_parrot"
+dialogue = PackedStringArray("The Parrot\'s rebuilt. Better than ever.", "Who pays my rent? A holding company.", "I just pour the drinks now.")
+contradiction_clue = "master_ledger"
+confession = "M.V. Holdings owns the Parrot, the docks, half the force. Mara's the M.V."
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("2_0hitu")
 chapter = 11
-title = "Case 11"
-summary = "Chapter 11 of Dick Noire."
-clue_ids = PackedStringArray("clue_11_a", "clue_11_b", "clue_11_c", "clue_11_d")
+title = "The Last Case of Dick Noire"
+summary = "Every case was a thread. Tonight Dick Noire pulls them all and finds the hand on the other end."
+culprit = "Mara Voss"
+accent_color = Color(1, 0, 0, 1)
+clues = Array[ExtResource("1_mmsli")]([SubResource("Resource_rpc7i"), SubResource("Resource_tf2ub"), SubResource("Resource_i7fjs"), SubResource("Resource_aqrdy")])
+suspects = Array[ExtResource("3_477pi")]([SubResource("Resource_7ur06"), SubResource("Resource_cn8hk"), SubResource("Resource_egdxm")])

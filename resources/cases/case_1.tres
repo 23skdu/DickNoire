@@ -1,10 +1,55 @@
-[gd_resource type="Resource" script_class="CaseData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CaseData" format=3]
 
-[ext_resource type="Script" path="res://scripts/CaseData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ClueData.gd" id="1_m4cwp"]
+[ext_resource type="Script" path="res://scripts/CaseData.gd" id="2_ia63b"]
+[ext_resource type="Script" path="res://scripts/SuspectData.gd" id="3_kyf00"]
+
+[sub_resource type="Resource" id="Resource_m8hs0"]
+script = ExtResource("1_m4cwp")
+id = "cigarette_case"
+title = "Cigarette Case"
+description = "Engraved cigarette case found near the door. The initials read M.V."
+icon = "cigarette_case"
+
+[sub_resource type="Resource" id="Resource_4652j"]
+script = ExtResource("1_m4cwp")
+id = "ledger"
+title = "Dock Ledger"
+description = "A water-damaged ledger from the docks. Payments to 'M' every Friday."
+room = "docks"
+icon = "ledger"
+
+[sub_resource type="Resource" id="Resource_wcct1"]
+script = ExtResource("1_m4cwp")
+id = "photo"
+title = "Pier Nine Photo"
+description = "A photo of the suspect at the docks, timestamped the night of the theft."
+room = "warehouse"
+icon = "photo"
+
+[sub_resource type="Resource" id="Resource_s62cl"]
+script = ExtResource("3_kyf00")
+name = "Mara Voss"
+archetype = "femme_fatale"
+room = "warehouse"
+dialogue = PackedStringArray("You shouldn\'t be here.", "I know nothing about the case.", "Leave before I call the cops.")
+contradiction_clue = "ledger"
+confession = "Fine. The ledger is mine, and so was the case. Somebody owed me."
+
+[sub_resource type="Resource" id="Resource_33fvh"]
+script = ExtResource("3_kyf00")
+name = "Eddie Malloy"
+archetype = "dockworker"
+room = "docks"
+dialogue = PackedStringArray("I just load the crates, pal.", "Never seen no dame around here.", "Pier nine? Closed that night.")
+contradiction_clue = "photo"
+confession = "Okay, okay. I saw her at pier nine. She paid me to forget."
 
 [resource]
-script = ExtResource("1")
-chapter = 1
+script = ExtResource("2_ia63b")
 title = "The Cigarette Case"
 summary = "A missing cigarette case leads Dick Noire into the docks."
-clue_ids = PackedStringArray("cigarette_case", "ledger", "photo")
+culprit = "Mara Voss"
+accent_color = Color(0.85, 0.12, 0.12, 1)
+clues = Array[ExtResource("1_m4cwp")]([SubResource("Resource_m8hs0"), SubResource("Resource_4652j"), SubResource("Resource_wcct1")])
+suspects = Array[ExtResource("3_kyf00")]([SubResource("Resource_s62cl"), SubResource("Resource_33fvh")])

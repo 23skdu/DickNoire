@@ -5,17 +5,19 @@ func _ready() -> void:
 		"res://scripts/GameManager.gd",
 		"res://scripts/Interactable.gd",
 		"res://scripts/Clue.gd",
+		"res://scripts/ClueData.gd",
 		"res://scripts/Door.gd",
 		"res://scripts/Player.gd",
 		"res://scripts/Game.gd",
 		"res://scripts/MainMenu.gd",
 		"res://scripts/CaseData.gd",
+		"res://scripts/SuspectData.gd",
+		"res://scripts/SpriteLibrary.gd",
 		"res://scripts/NPC.gd",
 	]
 	var scenes := [
 		"res://scenes/MainMenu.tscn",
 		"res://scenes/Game.tscn",
-		"res://scenes/Room.tscn",
 		"res://scenes/Clue.tscn",
 		"res://scenes/Door.tscn",
 		"res://scenes/NPC.tscn",
@@ -28,6 +30,9 @@ func _ready() -> void:
 		"res://tests/UnitTests.tscn",
 	]
 	var resources := [
+		"res://shaders/main_menu.gdshader",
+		"res://shaders/main_menu_3d.gdshader",
+		"res://shaders/noir_screen.gdshader",
 		"res://resources/cases/case_1.tres",
 		"res://resources/cases/case_2.tres",
 		"res://resources/cases/case_3.tres",

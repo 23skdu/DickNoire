@@ -34,6 +34,21 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 5.5)
 target_room = "docks"
 target_spawn = "DefaultSpawn"
 
+[node name="DoorToBlueParrot" parent="." instance=ExtResource("2")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5.5, 1, 0)
+target_room = "blue_parrot"
+target_spawn = "DefaultSpawn"
+
+[node name="DoorToMansion" parent="." instance=ExtResource("2")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -5.5, 1, 0)
+target_room = "mansion"
+target_spawn = "DefaultSpawn"
+
+[node name="DoorToPrecinct" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -5.5)
+target_room = "precinct"
+target_spawn = "DefaultSpawn"
+
 [node name="Clue" parent="." instance=ExtResource("1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1, -2)
 clue_id = "cigarette_case"

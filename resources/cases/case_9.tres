@@ -1,10 +1,62 @@
-[gd_resource type="Resource" script_class="CaseData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CaseData" format=3]
 
-[ext_resource type="Script" path="res://scripts/CaseData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ClueData.gd" id="1_vfuyg"]
+[ext_resource type="Script" path="res://scripts/CaseData.gd" id="2_fwf7f"]
+[ext_resource type="Script" path="res://scripts/SuspectData.gd" id="3_rkstw"]
+
+[sub_resource type="Resource" id="Resource_c1f30"]
+script = ExtResource("1_vfuyg")
+id = "safe_key"
+title = "Safe Key"
+description = "The safe key, still on Lady Hale's chatelaine."
+room = "mansion"
+icon = "key"
+
+[sub_resource type="Resource" id="Resource_1h0t0"]
+script = ExtResource("1_vfuyg")
+id = "cargo_manifest"
+title = "Cargo Manifest"
+description = "A manifest for a crate shipped abroad under Lady Hale's maiden name."
+room = "docks"
+icon = "ledger"
+
+[sub_resource type="Resource" id="Resource_2segy"]
+script = ExtResource("1_vfuyg")
+id = "diamond_ring"
+title = "Diamond Ring"
+description = "A Hale diamond reset in a cheap ring, found in a fence's crate."
+room = "warehouse"
+icon = "ring"
+
+[sub_resource type="Resource" id="Resource_mnfsw"]
+script = ExtResource("1_vfuyg")
+id = "insurance_letter"
+title = "Insurance Claim"
+description = "A claim for the diamonds, filed an hour before the theft was reported."
+
+[sub_resource type="Resource" id="Resource_58px7"]
+script = ExtResource("3_rkstw")
+name = "Lady Constance Hale"
+archetype = "socialite"
+room = "mansion"
+dialogue = PackedStringArray("Those stones were my late husband\'s pride.", "The safe was locked. Only I have the key.", "I\'ve never set foot on the docks.")
+contradiction_clue = "cargo_manifest"
+confession = "The insurance pays more than any fence. The debts were drowning me."
+
+[sub_resource type="Resource" id="Resource_e2ppp"]
+script = ExtResource("3_rkstw")
+name = "Silk Malone"
+room = "warehouse"
+dialogue = PackedStringArray("I\'m in the import business now. Legit.", "Diamonds? Not my line.", "That crate came sealed.")
+contradiction_clue = "diamond_ring"
+confession = "The lady sold me the stones herself. I figured, why ask questions?"
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("2_fwf7f")
 chapter = 9
-title = "Case 9"
-summary = "Chapter 9 of Dick Noire."
-clue_ids = PackedStringArray("clue_9_a", "clue_9_b", "clue_9_c", "clue_9_d")
+title = "Diamonds in the Rain"
+summary = "The Hale diamonds vanish from a locked safe on the stormiest night of the year."
+culprit = "Lady Constance Hale"
+accent_color = Color(0.4, 0.85, 1, 1)
+clues = Array[ExtResource("1_vfuyg")]([SubResource("Resource_c1f30"), SubResource("Resource_1h0t0"), SubResource("Resource_2segy"), SubResource("Resource_mnfsw")])
+suspects = Array[ExtResource("3_rkstw")]([SubResource("Resource_58px7"), SubResource("Resource_e2ppp")])

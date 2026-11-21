@@ -1,10 +1,65 @@
-[gd_resource type="Resource" script_class="CaseData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CaseData" format=3]
 
-[ext_resource type="Script" path="res://scripts/CaseData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ClueData.gd" id="1_l8iey"]
+[ext_resource type="Script" path="res://scripts/CaseData.gd" id="2_spq02"]
+[ext_resource type="Script" path="res://scripts/SuspectData.gd" id="3_suvis"]
+
+[sub_resource type="Resource" id="Resource_vcmuk"]
+script = ExtResource("1_l8iey")
+id = "poison_vial"
+title = "Apothecary Vial"
+description = "An empty vial of digitalis in the conservatory planter."
+room = "mansion"
+icon = "bottle"
+
+[sub_resource type="Resource" id="Resource_ns1h8"]
+script = ExtResource("1_l8iey")
+id = "engagement_ring"
+title = "Engagement Ring"
+description = "The heiress's ring, thrown into the fountain. It's paste."
+room = "mansion"
+spot = 1
+icon = "ring"
+
+[sub_resource type="Resource" id="Resource_norhw"]
+script = ExtResource("1_l8iey")
+id = "prescription"
+title = "Prescription Slip"
+description = "A prescription for digitalis, signed by Dr. Kell, for a patient who doesn't exist."
+
+[sub_resource type="Resource" id="Resource_oc520"]
+script = ExtResource("1_l8iey")
+id = "pharmacy_ledger"
+title = "Pharmacy Ledger"
+description = "A wholesaler's ledger: Dr. Kell bought ten times his usual digitalis."
+room = "warehouse"
+icon = "ledger"
+
+[sub_resource type="Resource" id="Resource_sru7i"]
+script = ExtResource("3_suvis")
+name = "Dr. Adrian Kell"
+archetype = "doctor"
+room = "mansion"
+dialogue = PackedStringArray("Her heart was always weak. Tragic.", "I prescribe digitalis rarely, and carefully.", "I was at her side within seconds.")
+contradiction_clue = "pharmacy_ledger"
+confession = "She changed her will to cut out the clinic. Years of work, for nothing."
+
+[sub_resource type="Resource" id="Resource_2k4o6"]
+script = ExtResource("3_suvis")
+name = "Lady Constance Hale"
+archetype = "socialite"
+room = "mansion"
+spot = 1
+dialogue = PackedStringArray("My niece was the light of this house.", "The ring? A family heirloom, of course.", "I barely spoke to the doctor.")
+contradiction_clue = "engagement_ring"
+confession = "I sold the real diamond to cover my debts. Vulgar, yes. Murder, no."
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("2_spq02")
 chapter = 5
-title = "Case 5"
-summary = "Chapter 5 of Dick Noire."
-clue_ids = PackedStringArray("clue_5_a", "clue_5_b", "clue_5_c", "clue_5_d")
+title = "The Glass Heiress"
+summary = "An heiress collapses at her own engagement party with a glass in her hand."
+culprit = "Dr. Adrian Kell"
+accent_color = Color(0.55, 0.3, 0.95, 1)
+clues = Array[ExtResource("1_l8iey")]([SubResource("Resource_vcmuk"), SubResource("Resource_ns1h8"), SubResource("Resource_norhw"), SubResource("Resource_oc520")])
+suspects = Array[ExtResource("3_suvis")]([SubResource("Resource_sru7i"), SubResource("Resource_2k4o6")])

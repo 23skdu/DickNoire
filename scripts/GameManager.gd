@@ -35,44 +35,42 @@ func _setup_input() -> void:
 		if not exists:
 			InputMap.action_add_event(action, ev)
 
-		# Basic gamepad support
+		# Basic gamepad support. The helpers skip bindings that already exist so
+		# _setup_input() can safely be called more than once.
 		match action:
 			"move_forward":
-				var a := InputEventJoypadMotion.new()
-				a.axis = JOY_AXIS_LEFT_Y
-				a.axis_value = -1.0
-				InputMap.action_add_event(action, a)
+				_add_joy_axis(action, JOY_AXIS_LEFT_Y, -1.0)
 			"move_back":
-				var a := InputEventJoypadMotion.new()
-				a.axis = JOY_AXIS_LEFT_Y
-				a.axis_value = 1.0
-				InputMap.action_add_event(action, a)
+				_add_joy_axis(action, JOY_AXIS_LEFT_Y, 1.0)
 			"move_left":
-				var a := InputEventJoypadMotion.new()
-				a.axis = JOY_AXIS_LEFT_X
-				a.axis_value = -1.0
-				InputMap.action_add_event(action, a)
+				_add_joy_axis(action, JOY_AXIS_LEFT_X, -1.0)
 			"move_right":
-				var a := InputEventJoypadMotion.new()
-				a.axis = JOY_AXIS_LEFT_X
-				a.axis_value = 1.0
-				InputMap.action_add_event(action, a)
+				_add_joy_axis(action, JOY_AXIS_LEFT_X, 1.0)
 			"interact":
-				var b := InputEventJoypadButton.new()
-				b.button_index = JOY_BUTTON_A
-				InputMap.action_add_event(action, b)
+				_add_joy_button(action, JOY_BUTTON_A)
 			"inventory":
-				var b := InputEventJoypadButton.new()
-				b.button_index = JOY_BUTTON_Y
-				InputMap.action_add_event(action, b)
+				_add_joy_button(action, JOY_BUTTON_Y)
 			"deduction":
-				var b := InputEventJoypadButton.new()
-				b.button_index = JOY_BUTTON_X
-				InputMap.action_add_event(action, b)
+				_add_joy_button(action, JOY_BUTTON_X)
 			"accusation":
-				var b := InputEventJoypadButton.new()
-				b.button_index = JOY_BUTTON_B
-				InputMap.action_add_event(action, b)
+				_add_joy_button(action, JOY_BUTTON_B)
+
+func _add_joy_axis(action: String, axis: JoyAxis, value: float) -> void:
+	for e in InputMap.action_get_events(action):
+		if e is InputEventJoypadMotion and e.axis == axis and is_equal_approx(e.axis_value, value):
+			return
+	var a := InputEventJoypadMotion.new()
+	a.axis = axis
+	a.axis_value = value
+	InputMap.action_add_event(action, a)
+
+func _add_joy_button(action: String, button: JoyButton) -> void:
+	for e in InputMap.action_get_events(action):
+		if e is InputEventJoypadButton and e.button_index == button:
+			return
+	var b := InputEventJoypadButton.new()
+	b.button_index = button
+	InputMap.action_add_event(action, b)
 
 func start_chapter(n: int) -> void:
 	current_chapter = n

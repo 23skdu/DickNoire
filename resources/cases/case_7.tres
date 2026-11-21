@@ -1,10 +1,65 @@
-[gd_resource type="Resource" script_class="CaseData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CaseData" format=3]
 
-[ext_resource type="Script" path="res://scripts/CaseData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ClueData.gd" id="1_gqubp"]
+[ext_resource type="Script" path="res://scripts/CaseData.gd" id="2_2tkt0"]
+[ext_resource type="Script" path="res://scripts/SuspectData.gd" id="3_hmdlb"]
+
+[sub_resource type="Resource" id="Resource_ley0r"]
+script = ExtResource("1_gqubp")
+id = "evidence_tag"
+title = "Evidence Tag"
+description = "An evidence tag rewritten in a different hand."
+room = "precinct"
+
+[sub_resource type="Resource" id="Resource_al0jn"]
+script = ExtResource("1_gqubp")
+id = "duty_roster"
+title = "Duty Roster"
+description = "The roster puts the captain off duty, but his car was logged out."
+room = "precinct"
+spot = 1
+icon = "ledger"
+
+[sub_resource type="Resource" id="Resource_koe2y"]
+script = ExtResource("1_gqubp")
+id = "service_revolver"
+title = "Service Revolver"
+description = "A police revolver with the serial filed off, stashed with the loot."
+room = "warehouse"
+icon = "revolver"
+
+[sub_resource type="Resource" id="Resource_bsjuu"]
+script = ExtResource("1_gqubp")
+id = "bribe_money"
+title = "Bribe Money"
+description = "Marked bills from the robbery, paid out on the docks."
+room = "docks"
+icon = "money"
+
+[sub_resource type="Resource" id="Resource_yphlm"]
+script = ExtResource("3_hmdlb")
+name = "Captain Roy Gaffney"
+archetype = "cop"
+room = "precinct"
+dialogue = PackedStringArray("Kowalski was dirty. Sad, but true.", "I was home asleep that night.", "Leave the department to the department.")
+contradiction_clue = "duty_roster"
+confession = "The robbery was my pension plan. Kowalski got in the way."
+
+[sub_resource type="Resource" id="Resource_n3u5f"]
+script = ExtResource("3_hmdlb")
+name = "Eddie Malloy"
+archetype = "dockworker"
+room = "docks"
+dialogue = PackedStringArray("Back again? I keep my nose clean now.", "I don\'t know no cops.", "Money? On my wages?")
+contradiction_clue = "bribe_money"
+confession = "A captain paid me to stash a bag. I didn't ask what was in it."
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("2_2tkt0")
 chapter = 7
-title = "Case 7"
-summary = "Chapter 7 of Dick Noire."
-clue_ids = PackedStringArray("clue_7_a", "clue_7_b", "clue_7_c", "clue_7_d")
+title = "Badge of Dishonor"
+summary = "An honest cop is framed for a robbery he tried to stop."
+culprit = "Captain Roy Gaffney"
+accent_color = Color(0.2, 0.45, 1, 1)
+clues = Array[ExtResource("1_gqubp")]([SubResource("Resource_ley0r"), SubResource("Resource_al0jn"), SubResource("Resource_koe2y"), SubResource("Resource_bsjuu")])
+suspects = Array[ExtResource("3_hmdlb")]([SubResource("Resource_yphlm"), SubResource("Resource_n3u5f")])

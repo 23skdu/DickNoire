@@ -1,10 +1,64 @@
-[gd_resource type="Resource" script_class="CaseData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CaseData" format=3]
 
-[ext_resource type="Script" path="res://scripts/CaseData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ClueData.gd" id="1_cv6wv"]
+[ext_resource type="Script" path="res://scripts/CaseData.gd" id="2_1ew8i"]
+[ext_resource type="Script" path="res://scripts/SuspectData.gd" id="3_bbwy1"]
+
+[sub_resource type="Resource" id="Resource_34oqb"]
+script = ExtResource("1_cv6wv")
+id = "matchbook"
+title = "Scorched Matchbook"
+description = "A Blue Parrot matchbook, one match left, found by the back door where the fire started."
+room = "blue_parrot"
+icon = "matchbook"
+
+[sub_resource type="Resource" id="Resource_01o1i"]
+script = ExtResource("1_cv6wv")
+id = "insurance_policy"
+title = "Insurance Policy"
+description = "A fire policy on the club, doubled six days before the blaze."
+room = "mansion"
+
+[sub_resource type="Resource" id="Resource_m4r76"]
+script = ExtResource("1_cv6wv")
+id = "gas_receipt"
+title = "Kerosene Receipt"
+description = "A receipt for four cans of kerosene from a dockside chandlery."
+room = "docks"
+icon = "ticket"
+
+[sub_resource type="Resource" id="Resource_x0wne"]
+script = ExtResource("1_cv6wv")
+id = "burned_photo"
+title = "Burned Photograph"
+description = "Half a photo recovered from the ashes: Silk at the chandlery counter."
+room = "precinct"
+icon = "photo"
+
+[sub_resource type="Resource" id="Resource_a1hqp"]
+script = ExtResource("3_bbwy1")
+name = "Silk Malone"
+room = "blue_parrot"
+dialogue = PackedStringArray("My life\'s work, gone up in smoke.", "Faulty wiring. The fire marshal said so.", "Insurance? Never thought about it.")
+contradiction_clue = "insurance_policy"
+confession = "The club was bleeding money. One match and I'm square with the mob."
+
+[sub_resource type="Resource" id="Resource_hbwif"]
+script = ExtResource("3_bbwy1")
+name = "Benny Crumb"
+archetype = "bartender"
+room = "blue_parrot"
+spot = 1
+dialogue = PackedStringArray("I poured drinks till close and went home.", "Never touched the back door.", "Ask Silk about the wiring.")
+contradiction_clue = "matchbook"
+confession = "Silk told me to leave the back door open. I didn't know why. I swear."
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("2_1ew8i")
 chapter = 4
-title = "Case 4"
-summary = "Chapter 4 of Dick Noire."
-clue_ids = PackedStringArray("clue_4_a", "clue_4_b", "clue_4_c", "clue_4_d")
+title = "Smoke Over Sixth Street"
+summary = "The Blue Parrot burns down the week its insurance policy doubles."
+culprit = "Silk Malone"
+accent_color = Color(1, 0.45, 0.05, 1)
+clues = Array[ExtResource("1_cv6wv")]([SubResource("Resource_34oqb"), SubResource("Resource_01o1i"), SubResource("Resource_m4r76"), SubResource("Resource_x0wne")])
+suspects = Array[ExtResource("3_bbwy1")]([SubResource("Resource_a1hqp"), SubResource("Resource_hbwif")])

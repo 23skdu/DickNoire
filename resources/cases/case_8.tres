@@ -1,10 +1,65 @@
-[gd_resource type="Resource" script_class="CaseData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CaseData" format=3]
 
-[ext_resource type="Script" path="res://scripts/CaseData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ClueData.gd" id="1_u5vu0"]
+[ext_resource type="Script" path="res://scripts/CaseData.gd" id="2_bfm1e"]
+[ext_resource type="Script" path="res://scripts/SuspectData.gd" id="3_1uapf"]
+
+[sub_resource type="Resource" id="Resource_14o83"]
+script = ExtResource("1_u5vu0")
+id = "switchblade"
+title = "Switchblade"
+description = "A switchblade wiped clean, wedged under the piano."
+room = "blue_parrot"
+icon = "knife"
+
+[sub_resource type="Resource" id="Resource_565x3"]
+script = ExtResource("1_u5vu0")
+id = "sheet_music"
+title = "Sheet Music"
+description = "Sheet music with IOUs scribbled in the margins."
+room = "blue_parrot"
+spot = 1
+
+[sub_resource type="Resource" id="Resource_kth1v"]
+script = ExtResource("1_u5vu0")
+id = "pawn_ticket"
+title = "Pawn Ticket"
+description = "A pawn ticket for a knife, redeemed the day before the murder."
+room = "docks"
+icon = "ticket"
+
+[sub_resource type="Resource" id="Resource_h7amo"]
+script = ExtResource("1_u5vu0")
+id = "bar_tab"
+title = "Bar Tab"
+description = "A bar tab logged into evidence: the bartender owed the pianist $400."
+room = "precinct"
+icon = "ledger"
+
+[sub_resource type="Resource" id="Resource_v2frj"]
+script = ExtResource("3_1uapf")
+name = "Benny Crumb"
+archetype = "bartender"
+room = "blue_parrot"
+dialogue = PackedStringArray("Sammy was a pal. Best piano in town.", "I was behind the bar all night.", "I don\'t own a knife.")
+contradiction_clue = "pawn_ticket"
+confession = "He was going to tell Silk about the money. I just wanted him quiet."
+
+[sub_resource type="Resource" id="Resource_ljjhg"]
+script = ExtResource("3_1uapf")
+name = "Lena Marsh"
+archetype = "femme_fatale"
+room = "precinct"
+dialogue = PackedStringArray("Sammy and I were through months ago.", "I sang my set and went home.", "Cops dragged me in for nothing.")
+contradiction_clue = "switchblade"
+confession = "The blade isn't mine, but I saw Benny follow him backstage."
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("2_bfm1e")
 chapter = 8
-title = "Case 8"
-summary = "Chapter 8 of Dick Noire."
-clue_ids = PackedStringArray("clue_8_a", "clue_8_b", "clue_8_c", "clue_8_d")
+title = "The Switchblade Sonata"
+summary = "The Blue Parrot's piano man is found stabbed between sets."
+culprit = "Benny Crumb"
+accent_color = Color(0.9, 0.1, 0.55, 1)
+clues = Array[ExtResource("1_u5vu0")]([SubResource("Resource_14o83"), SubResource("Resource_565x3"), SubResource("Resource_kth1v"), SubResource("Resource_h7amo")])
+suspects = Array[ExtResource("3_1uapf")]([SubResource("Resource_v2frj"), SubResource("Resource_ljjhg")])

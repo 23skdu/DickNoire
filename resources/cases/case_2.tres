@@ -1,10 +1,72 @@
-[gd_resource type="Resource" script_class="CaseData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CaseData" format=3]
 
-[ext_resource type="Script" path="res://scripts/CaseData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ClueData.gd" id="1_0jowp"]
+[ext_resource type="Script" path="res://scripts/CaseData.gd" id="2_xqfvu"]
+[ext_resource type="Script" path="res://scripts/SuspectData.gd" id="3_auo6v"]
+
+[sub_resource type="Resource" id="Resource_pas12"]
+script = ExtResource("1_0jowp")
+id = "setlist_note"
+title = "Coded Setlist"
+description = "A setlist with a coded message: 'Pier 4 - midnight - bring it all'."
+room = "blue_parrot"
+
+[sub_resource type="Resource" id="Resource_k1qru"]
+script = ExtResource("1_0jowp")
+id = "locket"
+title = "Silver Locket"
+description = "A locket from the club's lost-and-found, engraved 'To V, from A'."
+room = "blue_parrot"
+spot = 1
+icon = "locket"
+
+[sub_resource type="Resource" id="Resource_bas1v"]
+script = ExtResource("1_0jowp")
+id = "blackmail_letter"
+title = "Blackmail Letter"
+description = "A letter demanding payment, or the councilman's secrets go to the papers."
+room = "mansion"
+
+[sub_resource type="Resource" id="Resource_w11l8"]
+script = ExtResource("1_0jowp")
+id = "photo_alibi"
+title = "Precinct Photo"
+description = "A photo placing the councilman at the docks when he swore he was home."
+room = "precinct"
+icon = "photo"
+
+[sub_resource type="Resource" id="Resource_ee1jq"]
+script = ExtResource("3_auo6v")
+name = "Silk Malone"
+room = "blue_parrot"
+dialogue = PackedStringArray("Vivian sang her set and left. End of story.", "I run a clean joint, detective.", "Ask the band, not me.")
+contradiction_clue = "locket"
+confession = "That locket... the councilman gave it to her. He came looking for her that night."
+
+[sub_resource type="Resource" id="Resource_j45th"]
+script = ExtResource("3_auo6v")
+name = "Councilman Voss"
+archetype = "aristocrat"
+room = "mansion"
+dialogue = PackedStringArray("I was home all evening, with the doors locked.", "My wife has enemies. Find them.", "I\'ll have your license for this.")
+contradiction_clue = "photo_alibi"
+confession = "She was going to the papers. I only wanted the letters back. It went wrong."
+
+[sub_resource type="Resource" id="Resource_kmvee"]
+script = ExtResource("3_auo6v")
+name = "Mara Voss"
+archetype = "femme_fatale"
+room = "precinct"
+dialogue = PackedStringArray("Back again, Noire? I\'m on the right side this time.", "The councilman is my cousin. Leave family out of it.", "I didn\'t write any letters.")
+contradiction_clue = "blackmail_letter"
+confession = "Vivian wrote it, not me. I just told her where to send it."
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("2_xqfvu")
 chapter = 2
 title = "The Neon Widow"
 summary = "A jazz singer vanishes after her final set at the Blue Parrot."
-clue_ids = PackedStringArray("setlist_note", "locket", "blackmail_letter", "photo_alibi")
+culprit = "Councilman Voss"
+accent_color = Color(0.1, 0.8, 0.45, 1)
+clues = Array[ExtResource("1_0jowp")]([SubResource("Resource_pas12"), SubResource("Resource_k1qru"), SubResource("Resource_bas1v"), SubResource("Resource_w11l8")])
+suspects = Array[ExtResource("3_auo6v")]([SubResource("Resource_ee1jq"), SubResource("Resource_j45th"), SubResource("Resource_kmvee")])

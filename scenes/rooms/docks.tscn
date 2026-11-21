@@ -35,7 +35,7 @@ target_room = "office"
 target_spawn = "DefaultSpawn"
 
 [node name="DoorToWarehouse" parent="." instance=ExtResource("2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 1, 0)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5.5, 1, 0)
 target_room = "warehouse"
 target_spawn = "DefaultSpawn"
 

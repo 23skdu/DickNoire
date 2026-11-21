@@ -1,10 +1,64 @@
-[gd_resource type="Resource" script_class="CaseData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CaseData" format=3]
 
-[ext_resource type="Script" path="res://scripts/CaseData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ClueData.gd" id="1_k3fmb"]
+[ext_resource type="Script" path="res://scripts/CaseData.gd" id="2_ukf4d"]
+[ext_resource type="Script" path="res://scripts/SuspectData.gd" id="3_j810n"]
+
+[sub_resource type="Resource" id="Resource_qydw6"]
+script = ExtResource("1_k3fmb")
+id = "film_canister"
+title = "Empty Canister"
+description = "The vault's film canister, empty, dumped in a warehouse crate."
+room = "warehouse"
+icon = "film"
+
+[sub_resource type="Resource" id="Resource_rj2vl"]
+script = ExtResource("1_k3fmb")
+id = "studio_pass"
+title = "Studio Pass"
+description = "An after-hours studio pass dropped in a booth at the Blue Parrot."
+room = "blue_parrot"
+icon = "ticket"
+
+[sub_resource type="Resource" id="Resource_lnv4j"]
+script = ExtResource("1_k3fmb")
+id = "vault_key"
+title = "Vault Key"
+description = "A duplicate vault key, cut last week, left in Dick's mail slot."
+icon = "key"
+
+[sub_resource type="Resource" id="Resource_a5q47"]
+script = ExtResource("1_k3fmb")
+id = "negative_strip"
+title = "Film Negative"
+description = "A strip of negative showing Vera Sterling at the vault door."
+room = "docks"
+icon = "photo"
+
+[sub_resource type="Resource" id="Resource_uwwxi"]
+script = ExtResource("3_j810n")
+name = "Vera Sterling"
+archetype = "femme_fatale"
+room = "blue_parrot"
+dialogue = PackedStringArray("Darling, I was on set all night.", "Film vaults bore me to tears.", "Max is the one with secrets.")
+contradiction_clue = "negative_strip"
+confession = "That reel was my screen test with a dead man. It would have ended me."
+
+[sub_resource type="Resource" id="Resource_e8i01"]
+script = ExtResource("3_j810n")
+name = "Max Dunmore"
+archetype = "aristocrat"
+room = "mansion"
+dialogue = PackedStringArray("The studio is the victim here.", "I haven\'t seen that canister in years.", "Find my film, Noire, and name your price.")
+contradiction_clue = "film_canister"
+confession = "I had the canister moved before the theft. Insurance. I didn't take the reel."
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("2_ukf4d")
 chapter = 6
-title = "Case 6"
-summary = "Chapter 6 of Dick Noire."
-clue_ids = PackedStringArray("clue_6_a", "clue_6_b", "clue_6_c", "clue_6_d")
+title = "Reel Trouble"
+summary = "A reel of film that could sink a studio is stolen from a locked vault."
+culprit = "Vera Sterling"
+accent_color = Color(0.95, 0.85, 0.2, 1)
+clues = Array[ExtResource("1_k3fmb")]([SubResource("Resource_qydw6"), SubResource("Resource_rj2vl"), SubResource("Resource_lnv4j"), SubResource("Resource_a5q47")])
+suspects = Array[ExtResource("3_j810n")]([SubResource("Resource_uwwxi"), SubResource("Resource_e8i01")])

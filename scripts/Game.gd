@@ -27,17 +27,23 @@ var presented_clues: Array[String] = []
 func _ready() -> void:
 	add_to_group("game")
 	var room_name = GameManager.pending_room
-	var room_path = "res://scenes/rooms/%s.tscn" % room_name.capitalize()
+	# Room scene files are lowercase_snake_case (blue_parrot.tscn, ...), so the
+	# name is used as-is; unknown rooms fall back to the office.
+	var room_path := "res://scenes/rooms/%s.tscn" % room_name
 	if not ResourceLoader.exists(room_path):
 		room_path = "res://scenes/rooms/office.tscn"
 	var room_scene = load(room_path)
+	var room_node: Node = null
 	if room_scene:
-		var room_instance = room_scene.instantiate()
-		$RoomContainer.add_child(room_instance)
-	var sp = get_node_or_null("Spawns/" + GameManager.pending_spawn)
-	# spawns are inside room container now
+		room_node = room_scene.instantiate()
+		$RoomContainer.add_child(room_node)
+	# Prefer the spawn point of the room that was just loaded, then fall back to
+	# the scene's own default spawn.
+	var sp: Node = null
+	if room_node != null:
+		sp = room_node.get_node_or_null("Spawns/" + GameManager.pending_spawn)
 	if sp == null:
-		sp = get_node_or_null("RoomContainer/Spawns/" + GameManager.pending_spawn)
+		sp = get_node_or_null("Spawns/" + GameManager.pending_spawn)
 	if sp != null:
 		player.global_position = sp.global_position
 	GameManager.pending_spawn = "DefaultSpawn"
@@ -80,6 +86,8 @@ func play_clue() -> void:
 func open_dialogue(npc) -> void:
 	current_npc = npc
 	current_npc.reset_dialogue()
+	if current_npc.has_method("set_animation"):
+		current_npc.set_animation("talk")
 	dialogue_panel.visible = true
 	presented_clues.clear()
 	_update_dialogue_text()
@@ -93,6 +101,8 @@ func _on_dialogue_next() -> void:
 	if current_npc == null:
 		return
 	if not current_npc.advance():
+		if current_npc.has_method("set_animation"):
+			current_npc.set_animation("idle")
 		dialogue_panel.visible = false
 		current_npc = null
 	else:
@@ -114,11 +124,15 @@ func _on_dialogue_present() -> void:
 	presented_clues.append(to_present)
 	var desc = GameManager.get_clue_description(to_present)
 	if current_npc.contradiction_clue == to_present:
+		if current_npc.has_method("set_animation"):
+			current_npc.set_animation("react")
 		dialogue_text.text = "%s: ...You got me. That changes everything." % current_npc.npc_name
 	else:
 		dialogue_text.text = "%s: Hmm, interesting. (%s)" % [current_npc.npc_name, desc]
 
 func _on_dialogue_close() -> void:
+	if current_npc != null and current_npc.has_method("set_animation"):
+		current_npc.set_animation("idle")
 	dialogue_panel.visible = false
 	current_npc = null
 

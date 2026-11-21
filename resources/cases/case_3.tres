@@ -1,10 +1,67 @@
-[gd_resource type="Resource" script_class="CaseData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CaseData" format=3]
 
-[ext_resource type="Script" path="res://scripts/CaseData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ClueData.gd" id="1_d6wr6"]
+[ext_resource type="Script" path="res://scripts/CaseData.gd" id="2_bvenf"]
+[ext_resource type="Script" path="res://scripts/SuspectData.gd" id="3_h3mfs"]
+
+[sub_resource type="Resource" id="Resource_grax7"]
+script = ExtResource("1_d6wr6")
+id = "brass_key"
+title = "Locker Key"
+description = "A locker key mailed to the office in an unmarked envelope."
+icon = "key"
+
+[sub_resource type="Resource" id="Resource_y0bl5"]
+script = ExtResource("1_d6wr6")
+id = "ferry_ticket"
+title = "Ferry Ticket"
+description = "A ferry ticket stamped 11:40 PM the night of the murder."
+room = "docks"
+spot = 1
+icon = "ticket"
+
+[sub_resource type="Resource" id="Resource_ymi5a"]
+script = ExtResource("1_d6wr6")
+id = "torn_page"
+title = "Torn Ledger Page"
+description = "A page torn from the dead man's books: the union payroll doesn't add up."
+room = "warehouse"
+spot = 1
+icon = "ledger"
+
+[sub_resource type="Resource" id="Resource_nb04f"]
+script = ExtResource("1_d6wr6")
+id = "payroll_cash"
+title = "Payroll Cash"
+description = "Banded payroll cash hidden in the foreman's locker."
+room = "warehouse"
+spot = 2
+icon = "money"
+
+[sub_resource type="Resource" id="Resource_l4mca"]
+script = ExtResource("3_h3mfs")
+name = "Lou Brannigan"
+archetype = "dockworker"
+room = "docks"
+dialogue = PackedStringArray("Poor Harvey. Slipped off the pier, they say.", "Payroll\'s always been square on my docks.", "I was home with the missus.")
+contradiction_clue = "payroll_cash"
+confession = "He found the skim. He was going to the union. I just meant to scare him."
+
+[sub_resource type="Resource" id="Resource_spx1b"]
+script = ExtResource("3_h3mfs")
+name = "Officer Dan Hale"
+archetype = "cop"
+room = "precinct"
+dialogue = PackedStringArray("Accidental drowning. Case closed.", "I walked that pier myself at midnight. Nothing.", "Don\'t make work for the department, Noire.")
+contradiction_clue = "ferry_ticket"
+confession = "I was on the ferry, not the pier. Brannigan pays me to look the other way."
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("2_bvenf")
 chapter = 3
-title = "Case 3"
-summary = "Chapter 3 of Dick Noire."
-clue_ids = PackedStringArray("clue_3_a", "clue_3_b", "clue_3_c", "clue_3_d")
+title = "Dead Man's Ledger"
+summary = "A bookkeeper is fished out of the harbor with his pockets turned out."
+culprit = "Lou Brannigan"
+accent_color = Color(0.95, 0.65, 0.15, 1)
+clues = Array[ExtResource("1_d6wr6")]([SubResource("Resource_grax7"), SubResource("Resource_y0bl5"), SubResource("Resource_ymi5a"), SubResource("Resource_nb04f")])
+suspects = Array[ExtResource("3_h3mfs")]([SubResource("Resource_l4mca"), SubResource("Resource_spx1b")])

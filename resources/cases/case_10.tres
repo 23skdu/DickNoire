@@ -1,10 +1,64 @@
-[gd_resource type="Resource" script_class="CaseData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CaseData" format=3]
 
-[ext_resource type="Script" path="res://scripts/CaseData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ClueData.gd" id="1_gxpmd"]
+[ext_resource type="Script" path="res://scripts/CaseData.gd" id="2_nr5d2"]
+[ext_resource type="Script" path="res://scripts/SuspectData.gd" id="3_oy7lx"]
+
+[sub_resource type="Resource" id="Resource_2glvq"]
+script = ExtResource("1_gxpmd")
+id = "morgue_tag"
+title = "Toe Tag"
+description = "The missing body's toe tag, initialled by the officer on duty."
+room = "precinct"
+
+[sub_resource type="Resource" id="Resource_ks6rx"]
+script = ExtResource("1_gxpmd")
+id = "surgical_bottle"
+title = "Ether Bottle"
+description = "An ether bottle from the morgue's stores."
+room = "warehouse"
+icon = "bottle"
+
+[sub_resource type="Resource" id="Resource_7pmsc"]
+script = ExtResource("1_gxpmd")
+id = "night_ferry"
+title = "Night Ferry Ticket"
+description = "A ferry ticket for a passenger travelling with a 'large trunk'."
+room = "docks"
+icon = "ticket"
+
+[sub_resource type="Resource" id="Resource_y4wja"]
+script = ExtResource("1_gxpmd")
+id = "signet_ring"
+title = "Signet Ring"
+description = "A police academy signet ring found in the morgue van."
+room = "mansion"
+icon = "ring"
+
+[sub_resource type="Resource" id="Resource_kh8bw"]
+script = ExtResource("3_oy7lx")
+name = "Dr. Adrian Kell"
+archetype = "doctor"
+room = "warehouse"
+dialogue = PackedStringArray("Paroled and reformed, detective.", "I have no business with the morgue.", "Ether? I haven\'t touched it in years.")
+contradiction_clue = "surgical_bottle"
+confession = "Hale needed the body to disappear before anyone saw the bullet. I sold him ether. That's all."
+
+[sub_resource type="Resource" id="Resource_2uvxj"]
+script = ExtResource("3_oy7lx")
+name = "Officer Dan Hale"
+archetype = "cop"
+room = "precinct"
+dialogue = PackedStringArray("Bodies don\'t walk, Noire. Clerical error.", "I was on desk duty all night.", "My ring? Lost it years ago.")
+contradiction_clue = "night_ferry"
+confession = "The autopsy would have found my bullet. I couldn't let it happen."
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("2_nr5d2")
 chapter = 10
-title = "Case 10"
-summary = "Chapter 10 of Dick Noire."
-clue_ids = PackedStringArray("clue_10_a", "clue_10_b", "clue_10_c", "clue_10_d")
+title = "The Doctor's Alibi"
+summary = "A body vanishes from the city morgue the night before its autopsy."
+culprit = "Officer Dan Hale"
+accent_color = Color(0.6, 1, 0.3, 1)
+clues = Array[ExtResource("1_gxpmd")]([SubResource("Resource_2glvq"), SubResource("Resource_ks6rx"), SubResource("Resource_7pmsc"), SubResource("Resource_y4wja")])
+suspects = Array[ExtResource("3_oy7lx")]([SubResource("Resource_kh8bw"), SubResource("Resource_2uvxj")])
