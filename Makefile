@@ -1,4 +1,4 @@
-.PHONY: test check-deadcode coverage precommit install-tools install-hooks
+.PHONY: test check-deadcode coverage precommit install-tools install-hooks export-web publish-web
 
 # Unit tests write their output here so the success marker can be verified
 # afterwards. .godot/ is gitignored.
@@ -33,3 +33,21 @@ coverage:
 
 precommit: check-deadcode coverage
 	@echo "Precommit checks passed."
+
+export-web:
+	mkdir -p builds/web
+	godot --headless --export-release "Web" builds/web/index.html
+
+publish-web: export-web
+	@WT=$$(mktemp -d); \
+	git worktree add "$$WT" gh-pages; \
+	cp -f builds/web/* "$$WT"/; \
+	cd "$$WT" && git add -A && \
+	if ! git diff --cached --quiet; then \
+		git commit -m "Publish web build to GitHub Pages"; \
+		git push origin gh-pages; \
+	else \
+		echo "Web build unchanged."; \
+	fi; \
+	cd - >/dev/null && git worktree remove --force "$$WT"
+

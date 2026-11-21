@@ -119,8 +119,9 @@ func _fit(img: Image, size: int, margin: float) -> Image:
 	var scaled: Image = img.duplicate()
 	scaled.resize(maxi(1, int(img.get_width() * s)), maxi(1, int(img.get_height() * s)), Image.INTERPOLATE_LANCZOS)
 	var out := Image.create(size, size, false, Image.FORMAT_RGBA8)
-	out.blit_rect(scaled, Rect2i(Vector2i.ZERO, scaled.get_size()),
-		Vector2i((size - scaled.get_width()) / 2, (size - scaled.get_height()) / 2))
+	var ox := int((size - scaled.get_width()) * 0.5)
+	var oy := int((size - scaled.get_height()) * 0.5)
+	out.blit_rect(scaled, Rect2i(Vector2i.ZERO, scaled.get_size()), Vector2i(ox, oy))
 	return out
 
 
@@ -146,8 +147,9 @@ func _build_character(archetype: String, cut: Image) -> void:
 	var body: Image = cut.duplicate()
 	body.resize(int(cut.get_width() * s), int(cut.get_height() * s), Image.INTERPOLATE_LANCZOS)
 	var base := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	var bx := int((W - body.get_width()) * 0.5)
 	base.blit_rect(body, Rect2i(Vector2i.ZERO, body.get_size()),
-		Vector2i((W - body.get_width()) / 2, H - margin_bottom - body.get_height()))
+		Vector2i(bx, H - margin_bottom - body.get_height()))
 	var top := H - margin_bottom - body.get_height()
 	var feet := H - margin_bottom
 

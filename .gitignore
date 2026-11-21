@@ -21,6 +21,7 @@ mono_crash.*.json
 
 # Export outputs
 *.exe
+builds/
 
 # OpenCode local config (not tracked)
 opencod.json
