@@ -7,6 +7,11 @@ set -euo pipefail
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 
+if [ ! -f Makefile ]; then
+	echo "[pre-commit] No Makefile on this branch (e.g. gh-pages); skipping code gates."
+	exit 0
+fi
+
 echo "[pre-commit] Running Dick Noire quality and accuracy gates..."
 make precommit
 echo "[pre-commit] All gates passed."
