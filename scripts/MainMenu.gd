@@ -7,7 +7,8 @@ extends Control
 @onready var close_settings: Button = $SettingsPanel/VBox/CloseSettings
 
 func _ready() -> void:
-	title.text = "DICK NOIRE"
+	theme = load("res://themes/noir_theme.tres")
+	title.text = tr("ui.title")
 	_load_settings()
 	# case discovery
 	var dir := DirAccess.open("res://resources/cases")
@@ -31,7 +32,7 @@ func _ready() -> void:
 
 	if GameManager.has_save():
 		var cont_btn := Button.new()
-		cont_btn.text = "Continue"
+		cont_btn.text = tr("ui.continue")
 		cont_btn.custom_minimum_size = Vector2(260, 40)
 		cont_btn.pressed.connect(func():
 			if GameManager.load_game():
@@ -40,13 +41,13 @@ func _ready() -> void:
 		vbox.add_child(cont_btn)
 
 	var settings_btn := Button.new()
-	settings_btn.text = "Settings"
+	settings_btn.text = tr("ui.settings")
 	settings_btn.custom_minimum_size = Vector2(260, 40)
 	settings_btn.pressed.connect(func(): settings_panel.visible = true)
 	vbox.add_child(settings_btn)
 
 	var quit_btn := Button.new()
-	quit_btn.text = "Quit"
+	quit_btn.text = tr("ui.quit")
 	quit_btn.pressed.connect(func(): GameManager.quit_game())
 	vbox.add_child(quit_btn)
 

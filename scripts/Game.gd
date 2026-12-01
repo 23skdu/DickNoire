@@ -1,5 +1,7 @@
 extends Node3D
 
+const SpriteLibraryScript := preload("res://scripts/SpriteLibrary.gd")
+
 @onready var hud_label: Label = $HUD/Label
 @onready var prompt_label: Label = $HUD/Prompt
 @onready var player: CharacterBody3D = $Player
@@ -30,6 +32,25 @@ var presented_clues: Array[String] = []
 
 func _ready() -> void:
 	add_to_group("game")
+	# Noir UI theme (roadmap R7) applied to every HUD control.
+	var _theme = load("res://themes/noir_theme.tres")
+	if _theme != null:
+		for child in $HUD.get_children():
+			if child is Control:
+				child.theme = _theme
+	# Accent colour for this case (roadmap R6) feeds the noir shader.
+	var _noir_mat = $NoirFX/ColorRect.material
+	if _noir_mat is ShaderMaterial:
+		var _case = GameManager.current_case
+		if _case != null:
+			(_noir_mat as ShaderMaterial).set_shader_parameter("accent_color", _case.accent_color)
+	# Localise panel titles (roadmap R7).
+	$HUD/Deduction/VBox/Title.text = tr("ui.deduction")
+	$HUD/Accusation/VBox/Title.text = tr("ui.accusation")
+	$HUD/Pause/VBox/Title.text = tr("ui.paused")
+	$HUD/Pause/VBox/Resume.text = tr("ui.resume")
+	$HUD/Pause/VBox/Save.text = tr("ui.save")
+	$HUD/Pause/VBox/MainMenu.text = tr("ui.main_menu")
 	var room_name = GameManager.pending_room
 	# Room scene files are lowercase_snake_case (blue_parrot.tscn, ...), so the
 	# name is used as-is; unknown rooms fall back to the office.
@@ -54,6 +75,8 @@ func _ready() -> void:
 	GameManager.pending_room = GameManager.current_room
 	# Only the active case's evidence and suspects exist in this room (R2).
 	_populate_room(String(room_node.name) if room_node != null else "office", room_node)
+	_apply_room_materials(room_node)
+	_add_room_lighting(room_node)
 
 	dialogue_next.pressed.connect(_on_dialogue_next)
 	dialogue_present.pressed.connect(_on_dialogue_present)
@@ -108,6 +131,51 @@ func _populate_room(room_name: String, room_node: Node) -> void:
 		room_node.add_child(npc)
 
 
+# --- room dressing (roadmap R6) ---------------------------------------------
+
+## Gives the bare CSG rooms a noir material: dark floor, charcoal walls.
+func _apply_room_materials(room_node: Node) -> void:
+	if room_node == null:
+		return
+	var floor_mat := StandardMaterial3D.new()
+	floor_mat.albedo_color = Color(0.05, 0.05, 0.07, 1)
+	floor_mat.roughness = 0.85
+	var wall_mat := StandardMaterial3D.new()
+	wall_mat.albedo_color = Color(0.12, 0.12, 0.15, 1)
+	wall_mat.roughness = 0.9
+	for child in room_node.get_children():
+		if not (child is CSGBox3D):
+			continue
+		if String(child.name).begins_with("Floor"):
+			child.material_override = floor_mat
+		elif String(child.name).begins_with("Wall"):
+			child.material_override = wall_mat
+
+
+## Adds a practical lamp and a venetian-blind window so the rooms read as noir.
+func _add_room_lighting(room_node: Node) -> void:
+	if room_node == null:
+		return
+	var lamp := OmniLight3D.new()
+	lamp.name = "Lamp"
+	lamp.light_color = Color(0.95, 0.85, 0.6, 1)
+	lamp.light_energy = 1.6
+	lamp.omni_range = 7.0
+	lamp.position = Vector3(0.0, 2.6, 0.0)
+	room_node.add_child(lamp)
+	var blinds := MeshInstance3D.new()
+	blinds.name = "Blinds"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(3.0, 2.0)
+	blinds.mesh = quad
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = SpriteLibraryScript.blinds_texture()
+	blinds.material_override = mat
+	blinds.position = Vector3(0.0, 2.0, -5.8)
+	room_node.add_child(blinds)
+
+
 # --- input & UI flow (R5) ---------------------------------------------------
 
 func _any_panel_open() -> bool:
@@ -139,7 +207,7 @@ func close_pause() -> void:
 
 func _on_pause_save() -> void:
 	GameManager.save_game()
-	prompt_label.text = "Game saved."
+	prompt_label.text = tr("ui.game_saved")
 	prompt_label.visible = true
 	close_pause()
 
@@ -235,7 +303,7 @@ func _on_dialogue_present() -> void:
 	var options := _presentable_clues()
 	if options.is_empty():
 		evidence_box.visible = false
-		dialogue_text.text = "%s: You have nothing new to show me." % current_npc.npc_name
+		dialogue_text.text = tr("ui.nothing_new").format({"name": current_npc.npc_name})
 		return
 	for child in evidence_box.get_children():
 		child.queue_free()
@@ -247,7 +315,7 @@ func _on_dialogue_present() -> void:
 		btn.pressed.connect(func(): _present_clue(clue_id))
 		evidence_box.add_child(btn)
 	evidence_box.visible = true
-	dialogue_text.text = "%s: Show me what you've got." % current_npc.npc_name
+	dialogue_text.text = tr("ui.show_me_what_you_got").format({"name": current_npc.npc_name})
 	_sync_input()
 
 
@@ -265,11 +333,11 @@ func _present_clue(clue_id: String) -> void:
 		GameManager.save_game()
 		var confession := str(current_npc.get("confession"))
 		if confession != "":
-			dialogue_text.text = "%s: %s" % [current_npc.npc_name, confession]
+			dialogue_text.text = tr("ui.confession").format({"name": current_npc.npc_name, "text": confession})
 		else:
-			dialogue_text.text = "%s: ...You got me. That changes everything." % current_npc.npc_name
+			dialogue_text.text = tr("ui.you_got_me").format({"name": current_npc.npc_name})
 	else:
-		dialogue_text.text = "%s: Hmm, interesting. (%s)" % [current_npc.npc_name, desc]
+		dialogue_text.text = tr("ui.hmm_interesting").format({"name": current_npc.npc_name, "desc": desc})
 	_sync_input()
 
 func _on_dialogue_close() -> void:
@@ -302,19 +370,19 @@ func _refresh_accusation() -> void:
 func _on_accuse(suspect: String) -> void:
 	var case = GameManager.current_case
 	if case == null:
-		accusation_outcome.text = "No case file loaded."
+		accusation_outcome.text = tr("ui.no_case_loaded")
 		return
 	var culprit := str(case.get("culprit"))
 	var chapter := int(case.get("chapter"))
 	if suspect == culprit and GameManager.has_all_case_clues():
 		if GameManager.mark_chapter_solved(chapter):
 			GameManager.reputation += 10
-			accusation_outcome.text = "Correct! %s is guilty. Reputation +10." % culprit
+			accusation_outcome.text = tr("ui.correct_accusation").format({"name": culprit})
 		else:
-			accusation_outcome.text = "%s is already behind bars." % culprit
+			accusation_outcome.text = tr("ui.already_behind_bars").format({"name": culprit})
 		GameManager.save_game()
 	else:
-		accusation_outcome.text = "Wrong accusation. The case remains unsolved."
+		accusation_outcome.text = tr("ui.wrong_accusation")
 		GameManager.reputation -= 5
 		GameManager.save_game()
 
@@ -327,7 +395,7 @@ func _refresh_inventory() -> void:
 		inventory_vbox.add_child(lbl)
 	if GameManager.clues.is_empty():
 		var lbl := Label.new()
-		lbl.text = "(no clues collected)"
+		lbl.text = tr("ui.empty_inventory")
 		inventory_vbox.add_child(lbl)
 
 ## The deduction board lists each case clue as found/missing and reports
@@ -355,7 +423,7 @@ func _refresh_deduction() -> void:
 		deduction_clues.add_child(lbl)
 	if GameManager.clues.is_empty():
 		var lbl := Label.new()
-		lbl.text = "(collect clues first)"
+		lbl.text = tr("ui.empty_deduction")
 		deduction_clues.add_child(lbl)
 
 
@@ -369,10 +437,9 @@ func _has_enough_evidence() -> bool:
 func _on_deduction_conclude() -> void:
 	if _has_enough_evidence():
 		deduction_panel.visible = false
-		# Simple success feedback
-		prompt_label.text = "Case concluded!"
+		prompt_label.text = tr("ui.case_concluded")
 		prompt_label.visible = true
 	else:
-		prompt_label.text = "Not enough evidence."
+		prompt_label.text = tr("ui.not_enough_evidence")
 		prompt_label.visible = true
 	_sync_input()

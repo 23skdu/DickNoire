@@ -1,7 +1,34 @@
 keys,en
 ui.play,Play
+ui.continue,Continue
 ui.quit,Quit
 ui.settings,Settings
 ui.inventory,Inventory
 ui.deduction,Deduction Board
 ui.accusation,Accusation
+ui.resume,Resume
+ui.save,Save Game
+ui.main_menu,Main Menu
+ui.next,Next
+ui.present_evidence,Present Evidence
+ui.close,Close
+ui.conclude,Conclude
+ui.paused,PAUSED
+ui.game_saved,Game saved.
+ui.hud_clues,Clues: {count}
+ui.hud_chapter,Chapter {chapter}
+ui.accuse,Accuse {name}
+ui.correct_accusation,"Correct! {name} is guilty. Reputation +10."
+ui.already_behind_bars,{name} is already behind bars.
+ui.wrong_accusation,Wrong accusation. The case remains unsolved.
+ui.case_concluded,Case concluded!
+ui.not_enough_evidence,Not enough evidence.
+ui.no_case_loaded,No case file loaded.
+ui.empty_inventory,(no clues collected)
+ui.empty_deduction,(collect clues first)
+ui.show_me_what_you_got,{name}: Show me what you've got.
+ui.nothing_new,{name}: You have nothing new to show me.
+ui.hmm_interesting,"{name}: Hmm, interesting. ({desc})"
+ui.you_got_me,{name}: ...You got me. That changes everything.
+ui.confession,{name}: {text}
+ui.title,DICK NOIRE

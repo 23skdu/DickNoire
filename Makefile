@@ -28,8 +28,7 @@ check-deadcode:
 	@if command -v actionlint >/dev/null 2>&1; then actionlint; fi
 
 coverage:
-	godot --headless --import
-	$(MAKE) test
+	python3 tools/coverage.py
 
 precommit: check-deadcode coverage
 	@echo "Precommit checks passed."

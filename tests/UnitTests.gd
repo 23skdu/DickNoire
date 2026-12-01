@@ -22,7 +22,7 @@ const PAD_AXIS_ACTIONS: Array[String] = [
 const PAD_BUTTON_ACTIONS: Array[String] = [
 	"interact", "inventory", "deduction", "accusation",
 ]
-const EXPECTED_TRANSLATIONS: int = 6
+const EXPECTED_TRANSLATIONS: int = 33
 ## Floor on the number of sprite assets the art-style gate covers.
 const EXPECTED_ART_ASSETS: int = 20
 const ArtStyle := preload("res://tests/ArtStyle.gd")
@@ -900,6 +900,9 @@ func _test_localization() -> void:
 			continue
 		var key: String = parts[0]
 		var value: String = parts[1].strip_edges()
+		# quoted CSV values (needed when the value contains a comma)
+		if value.length() >= 2 and value.begins_with("\"") and value.ends_with("\""):
+			value = value.substr(1, value.length() - 2)
 		_check(not expected.has(key), "duplicate translation key: " + key)
 		expected[key] = value
 		_check(value != "", "empty translation for key: " + key)
