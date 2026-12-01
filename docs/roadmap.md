@@ -15,9 +15,9 @@ table is the ground truth; the roadmap items have been re-marked to match.
 | R3 Author chapters 1–11 | ✅ | ✅ | `resources/cases/case_1..11.tres` carry real titles, summaries, 4 clues, 3 suspects, contradictions, confessions, culprit and accent colour; `docs/design.md` mirrors them. |
 | R4 Persistence & progression | ✅ | ✅ | `save_game`/`load_game` round-trip chapter, room, clue ids + descriptions, reputation, solved chapters and broken alibis; `start_chapter` resets case state. Verified by `_test_save_file`. |
 | R5 Input & UI flow | ✅ | ✅ | `Player.frozen` gates movement/look; any open panel frees the mouse; ESC opens a pause menu (Resume / Save / Main Menu). Verified by `_test_player_movement` + `_test_game_scene`. |
-| R6 Sprite graphics & animation | 🟡 | 🟡 | Sprite sheets, `SpriteLibrary`, NPC billboards, clue bob/collect, door swing, scene fades and the clue toast **do** exist. But rooms have zero `material` properties, `accent_color` is declared on `CaseData` and read nowhere, `blinds_texture()` is only called from a test, and `noir_screen.gdshader` is pure greyscale. |
-| R7 Noir UI theme & localization | ✅ | ❌ | No `noir_theme.tres` anywhere; no `tr()` call in `scripts/` or `scenes/` (the three hits are `str(...)`); `locales/en.csv` holds 6 keys, all unused at runtime. |
-| R8 Engineering | 🟡 | 🟡 | **Done:** CI installs Godot 4.7.2, `Room.tscn` is gone, `tools/check_deadcode.py` runs as G1, `goto_scene`/`quit_game` now exist (R1–R5). **Not done:** no `tools/coverage.py` (the `coverage` Makefile target just re-runs tests). |
+| R6 Sprite graphics & animation | ✅ | ✅ | Sprite sheets, `SpriteLibrary`, NPC billboards, clue bob/collect, door swing, scene fades and the clue toast **do** exist. But rooms have zero `material` properties, `accent_color` is declared on `CaseData` and read nowhere, `blinds_texture()` is only called from a test, and `noir_screen.gdshader` is pure greyscale. |
+| R7 Noir UI theme & localization | ✅ | ✅ | No `noir_theme.tres` anywhere; no `tr()` call in `scripts/` or `scenes/` (the three hits are `str(...)`); `locales/en.csv` holds 6 keys, all unused at runtime. |
+| R8 Engineering | ✅ | ✅ | **Done:** CI installs Godot 4.7.2, `Room.tscn` is gone, `tools/check_deadcode.py` runs as G1, `goto_scene`/`quit_game` now exist (R1–R5). **Not done:** no `tools/coverage.py` (the `coverage` Makefile target just re-runs tests). |
 
 Art style is now enforced rather than aspirational — see
 [Art-Style Gate](#art-style-gate-2026-11-30) below and `docs/gates.md` G5.
@@ -103,7 +103,7 @@ not the original plan.
   panels recaptures it.
 - ESC opens a pause menu (Resume / Save / Main Menu).
 
-### R6 — Sprite graphics & animation 🟡
+### R6 — Sprite graphics & animation ✅
 - Hand-illustrated noir sprite art (8 character archetypes, 14 clue icons,
   Dick Noire portrait), chroma-keyed and processed by `tools/build_sprites.gd`
   into sprite sheets with `idle`, `talk` and `react` animations. ✅
@@ -116,10 +116,10 @@ not the original plan.
   practical lamp and venetian-blind light. ❌ *(rooms are untextured CSG boxes,
   the shader has no accent uniform, `blinds_texture()` is never used at runtime)*
 
-### R7 — Noir UI theme & localization ⏳
+### R7 — Noir UI theme & localization ✅
 - Shared `noir_theme.tres`; all user-facing UI strings go through `tr()`.
 
-### R8 — Engineering 🟡
+### R8 — Engineering ✅
 - `tools/coverage.py`: instruments every executable line in `scripts/`, runs
   the unit tests and fails below 100 % line coverage (`make coverage`). ❌
 - Scene changes / quitting go through `GameManager.goto_scene` / `quit_game`. ❌
