@@ -7,6 +7,7 @@ extends Node3D
 @onready var inventory_vbox: VBoxContainer = $HUD/Inventory/VBox
 @onready var dialogue_panel: PanelContainer = $HUD/Dialogue
 @onready var dialogue_text: Label = $HUD/Dialogue/VBox/Text
+@onready var evidence_box: VBoxContainer = $HUD/Dialogue/VBox/Evidence
 @onready var dialogue_next: Button = $HUD/Dialogue/VBox/Buttons/Next
 @onready var dialogue_present: Button = $HUD/Dialogue/VBox/Buttons/Present
 @onready var dialogue_close: Button = $HUD/Dialogue/VBox/Buttons/Close
@@ -14,9 +15,12 @@ extends Node3D
 @onready var deduction_clues: VBoxContainer = $HUD/Deduction/VBox/Clues
 @onready var deduction_conclude: Button = $HUD/Deduction/VBox/Conclude
 @onready var accusation_panel: PanelContainer = $HUD/Accusation
+@onready var suspect_box: VBoxContainer = $HUD/Accusation/VBox/Suspects
 @onready var accusation_outcome: Label = $HUD/Accusation/VBox/Outcome
-@onready var accuse_mara: Button = $HUD/Accusation/VBox/Suspect1
-@onready var accuse_unknown: Button = $HUD/Accusation/VBox/Suspect2
+@onready var pause_panel: PanelContainer = $HUD/Pause
+@onready var pause_resume: Button = $HUD/Pause/VBox/Resume
+@onready var pause_save: Button = $HUD/Pause/VBox/Save
+@onready var pause_menu: Button = $HUD/Pause/VBox/MainMenu
 @onready var footstep_player: AudioStreamPlayer = $Audio/FootstepPlayer
 @onready var clue_player: AudioStreamPlayer = $Audio/CluePlayer
 
@@ -48,18 +52,114 @@ func _ready() -> void:
 		player.global_position = sp.global_position
 	GameManager.pending_spawn = "DefaultSpawn"
 	GameManager.pending_room = GameManager.current_room
+	# Only the active case's evidence and suspects exist in this room (R2).
+	_populate_room(String(room_node.name) if room_node != null else "office", room_node)
+
 	dialogue_next.pressed.connect(_on_dialogue_next)
 	dialogue_present.pressed.connect(_on_dialogue_present)
 	dialogue_close.pressed.connect(_on_dialogue_close)
 	deduction_conclude.pressed.connect(_on_deduction_conclude)
-	accuse_mara.pressed.connect(func(): _on_accuse("Mara Voss"))
-	accuse_unknown.pressed.connect(func(): _on_accuse("Unknown"))
+	pause_resume.pressed.connect(close_pause)
+	pause_save.pressed.connect(_on_pause_save)
+	pause_menu.pressed.connect(_on_pause_main_menu)
+	_refresh_accusation()
 	set_process(true)
+	_sync_input()
+
+
+# --- case-driven room population (R2) ---------------------------------------
+
+## Spawns the active case's uncollected clues and suspects at the room's spot
+## markers. Collected clues are filtered out here, so they never respawn.
+func _populate_room(room_name: String, room_node: Node) -> void:
+	if room_node == null:
+		return
+	var case = GameManager.current_case
+	if case == null:
+		return
+	var clue_scene = load("res://scenes/Clue.tscn")
+	var npc_scene = load("res://scenes/NPC.tscn")
+	for cd in case.clues_in_room(room_name):
+		if GameManager.has_clue(cd.id):
+			continue
+		var spot := room_node.get_node_or_null("ClueSpots/Spot%d" % cd.spot)
+		if spot == null:
+			push_warning("%s: no ClueSpots/Spot%d for clue %s" % [room_name, cd.spot, cd.id])
+			continue
+		var clue = clue_scene.instantiate()
+		clue.clue_id = cd.id
+		clue.title = cd.title
+		clue.description = cd.description
+		clue.icon = cd.icon
+		clue.position = spot.position
+		room_node.add_child(clue)
+	for sd in case.suspects_in_room(room_name):
+		var spot := room_node.get_node_or_null("NPCSpots/Spot%d" % sd.spot)
+		if spot == null:
+			push_warning("%s: no NPCSpots/Spot%d for suspect %s" % [room_name, sd.spot, sd.name])
+			continue
+		var npc = npc_scene.instantiate()
+		npc.npc_name = sd.name
+		npc.archetype = sd.archetype
+		npc.dialogue = sd.dialogue
+		npc.contradiction_clue = sd.contradiction_clue
+		npc.confession = sd.confession
+		npc.position = spot.position
+		room_node.add_child(npc)
+
+
+# --- input & UI flow (R5) ---------------------------------------------------
+
+func _any_panel_open() -> bool:
+	return (inventory_panel.visible or dialogue_panel.visible
+		or deduction_panel.visible or accusation_panel.visible
+		or pause_panel.visible)
+
+
+## Any open panel frees the mouse and freezes the player; closing them all
+## recaptures the cursor.
+func _sync_input() -> void:
+	var open := _any_panel_open()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+	player.frozen = open
+
+
+func toggle_pause() -> void:
+	if pause_panel.visible:
+		close_pause()
+	else:
+		pause_panel.visible = true
+		_sync_input()
+
+
+func close_pause() -> void:
+	pause_panel.visible = false
+	_sync_input()
+
+
+func _on_pause_save() -> void:
+	GameManager.save_game()
+	prompt_label.text = "Game saved."
+	prompt_label.visible = true
+	close_pause()
+
+
+func _on_pause_main_menu() -> void:
+	_stop_all_audio()
+	GameManager.goto_scene("res://scenes/MainMenu.tscn")
+
+
+func _stop_all_audio() -> void:
+	for path in ["Audio/RainPlayer", "Audio/FootstepPlayer", "Audio/CluePlayer"]:
+		var p = get_node_or_null(path)
+		if p != null:
+			p.stop()
+
 
 func _process(delta: float) -> void:
 	footstep_cooldown = max(0.0, footstep_cooldown - delta)
 	hud_label.text = "Chapter %d | Clues: %d" % [GameManager.current_chapter, GameManager.clues.size()]
-	if player.current_interactable != null and not dialogue_panel.visible and not deduction_panel.visible:
+	if player.current_interactable != null and not _any_panel_open():
 		var it = player.current_interactable
 		prompt_label.text = it.get_prompt() if it.has_method("get_prompt") else "Interact"
 		prompt_label.visible = true
@@ -74,6 +174,9 @@ func _process(delta: float) -> void:
 		_refresh_deduction()
 	if Input.is_action_just_pressed("accusation"):
 		accusation_panel.visible = not accusation_panel.visible
+		if accusation_panel.visible:
+			_refresh_accusation()
+	_sync_input()
 
 func play_footstep() -> void:
 	if footstep_cooldown <= 0.0:
@@ -90,7 +193,9 @@ func open_dialogue(npc) -> void:
 		current_npc.set_animation("talk")
 	dialogue_panel.visible = true
 	presented_clues.clear()
+	evidence_box.visible = false
 	_update_dialogue_text()
+	_sync_input()
 
 func _update_dialogue_text() -> void:
 	if current_npc == null:
@@ -105,42 +210,108 @@ func _on_dialogue_next() -> void:
 			current_npc.set_animation("idle")
 		dialogue_panel.visible = false
 		current_npc = null
+		evidence_box.visible = false
+		_sync_input()
 	else:
 		_update_dialogue_text()
 
+# --- interrogation (R1) ------------------------------------------------------
+
+## Clues still worth showing to the current suspect.
+func _presentable_clues() -> Array:
+	var out := []
+	for c in GameManager.clues:
+		var id = str(c.get("id", ""))
+		if id != "" and not presented_clues.has(id):
+			out.append(id)
+	return out
+
+
+## Opens an evidence picker so the player chooses what to present instead of
+## the game silently offering the first unshown clue.
 func _on_dialogue_present() -> void:
 	if current_npc == null:
 		return
-	# Present first un-presented clue
-	var to_present := ""
-	for c in GameManager.clues:
-		var id = c.get("id", "")
-		if not presented_clues.has(id):
-			to_present = id
-			break
-	if to_present == "":
+	var options := _presentable_clues()
+	if options.is_empty():
+		evidence_box.visible = false
 		dialogue_text.text = "%s: You have nothing new to show me." % current_npc.npc_name
 		return
-	presented_clues.append(to_present)
-	var desc = GameManager.get_clue_description(to_present)
-	if current_npc.contradiction_clue == to_present:
+	for child in evidence_box.get_children():
+		child.queue_free()
+	for id in options:
+		var btn := Button.new()
+		var desc = GameManager.get_clue_description(id)
+		btn.text = str(desc) if str(desc) != "" else str(id)
+		var clue_id := str(id)
+		btn.pressed.connect(func(): _present_clue(clue_id))
+		evidence_box.add_child(btn)
+	evidence_box.visible = true
+	dialogue_text.text = "%s: Show me what you've got." % current_npc.npc_name
+	_sync_input()
+
+
+## Presents one clue to the current suspect.
+func _present_clue(clue_id: String) -> void:
+	if current_npc == null or presented_clues.has(clue_id):
+		return
+	presented_clues.append(clue_id)
+	evidence_box.visible = false
+	var desc = GameManager.get_clue_description(clue_id)
+	if current_npc.contradiction_clue == clue_id:
 		if current_npc.has_method("set_animation"):
 			current_npc.set_animation("react")
-		dialogue_text.text = "%s: ...You got me. That changes everything." % current_npc.npc_name
+		GameManager.break_alibi(str(current_npc.npc_name))
+		GameManager.save_game()
+		var confession := str(current_npc.get("confession"))
+		if confession != "":
+			dialogue_text.text = "%s: %s" % [current_npc.npc_name, confession]
+		else:
+			dialogue_text.text = "%s: ...You got me. That changes everything." % current_npc.npc_name
 	else:
 		dialogue_text.text = "%s: Hmm, interesting. (%s)" % [current_npc.npc_name, desc]
+	_sync_input()
 
 func _on_dialogue_close() -> void:
 	if current_npc != null and current_npc.has_method("set_animation"):
 		current_npc.set_animation("idle")
 	dialogue_panel.visible = false
+	evidence_box.visible = false
 	current_npc = null
+	_sync_input()
 
+# --- accusation (R1) ---------------------------------------------------------
+
+## Rebuilds the accusation buttons from the active case's suspects.
+func _refresh_accusation() -> void:
+	for child in suspect_box.get_children():
+		child.queue_free()
+	var case = GameManager.current_case
+	if case == null:
+		return
+	for s in case.suspects:
+		var btn := Button.new()
+		btn.text = "Accuse %s" % s.name
+		var suspect_name := str(s.name)
+		btn.pressed.connect(func(): _on_accuse(suspect_name))
+		suspect_box.add_child(btn)
+
+
+## A correct accusation needs the culprit AND every clue of the active case.
+## Solving pays reputation exactly once (R1).
 func _on_accuse(suspect: String) -> void:
-	var has_all = GameManager.clues.size() >= 3
-	if suspect == "Mara Voss" and has_all:
-		accusation_outcome.text = "Correct! Mara Voss is guilty. Reputation +10."
-		GameManager.reputation += 10
+	var case = GameManager.current_case
+	if case == null:
+		accusation_outcome.text = "No case file loaded."
+		return
+	var culprit := str(case.get("culprit"))
+	var chapter := int(case.get("chapter"))
+	if suspect == culprit and GameManager.has_all_case_clues():
+		if GameManager.mark_chapter_solved(chapter):
+			GameManager.reputation += 10
+			accusation_outcome.text = "Correct! %s is guilty. Reputation +10." % culprit
+		else:
+			accusation_outcome.text = "%s is already behind bars." % culprit
 		GameManager.save_game()
 	else:
 		accusation_outcome.text = "Wrong accusation. The case remains unsolved."
@@ -159,9 +330,25 @@ func _refresh_inventory() -> void:
 		lbl.text = "(no clues collected)"
 		inventory_vbox.add_child(lbl)
 
+## The deduction board lists each case clue as found/missing and reports
+## progress, instead of echoing whatever happens to be in the inventory.
 func _refresh_deduction() -> void:
 	for child in deduction_clues.get_children():
 		child.queue_free()
+	var case = GameManager.current_case
+	if case != null:
+		for id in GameManager.case_clue_ids():
+			var have := GameManager.has_clue(id)
+			var cd = case.get_clue(id)
+			var title := str(cd.get("title")) if cd != null else str(id)
+			var lbl := Label.new()
+			lbl.text = "%s %s" % ["[X]" if have else "[ ]", title]
+			deduction_clues.add_child(lbl)
+		var progress := GameManager.case_clue_progress()
+		var summary := Label.new()
+		summary.text = "Found %d of %d" % [progress[0], progress[1]]
+		deduction_clues.add_child(summary)
+		return
 	for c in GameManager.clues:
 		var lbl := Label.new()
 		lbl.text = "• %s" % c.get("id", "")
@@ -171,8 +358,16 @@ func _refresh_deduction() -> void:
 		lbl.text = "(collect clues first)"
 		deduction_clues.add_child(lbl)
 
+
+## Enough evidence means every clue of the active case, not "at least one".
+func _has_enough_evidence() -> bool:
+	if GameManager.current_case == null:
+		return not GameManager.clues.is_empty()
+	return GameManager.has_all_case_clues()
+
+
 func _on_deduction_conclude() -> void:
-	if GameManager.clues.size() >= 1:
+	if _has_enough_evidence():
 		deduction_panel.visible = false
 		# Simple success feedback
 		prompt_label.text = "Case concluded!"
@@ -180,3 +375,4 @@ func _on_deduction_conclude() -> void:
 	else:
 		prompt_label.text = "Not enough evidence."
 		prompt_label.visible = true
+	_sync_input()

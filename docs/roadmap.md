@@ -10,14 +10,14 @@ table is the ground truth; the roadmap items have been re-marked to match.
 
 | Item | Claimed | Actually | Evidence |
 |------|---------|----------|----------|
-| R1 Data-driven investigation | ✅ | ❌ | `Game._on_accuse` still tests `suspect == "Mara Voss"` and `clues.size() >= 3`; `_on_dialogue_present` still auto-presents the first unshown clue; `_on_deduction_conclude` still succeeds on `>= 1` clue. `CaseData.clue_ids`/`culprit`/`suspects` are never read by these paths. |
-| R2 Case-driven room population | ✅ | ❌ | No `ClueSpots/` or `NPCSpots/` markers exist in any room scene; all six rooms `instance` a baked-in `Clue.tscn`. Nothing filters collected clues, so they respawn on re-entry. |
+| R1 Data-driven investigation | ✅ | ✅ | `Game._on_accuse` reads `case.culprit` and `case_clue_ids()`; `_on_dialogue_present` opens an evidence picker; `_on_deduction_conclude` requires every case clue. Verified by `_test_game_scene` (case 1). |
+| R2 Case-driven room population | ✅ | ✅ | `ClueSpots/Spot0..3` + `NPCSpots/Spot0..1` markers in all six rooms; baked `Clue`/`NPC` instances removed; `_populate_room()` spawns active-case content and filters collected clues (no respawn). Verified by `_test_game_scene` + `_test_rooms`. |
 | R3 Author chapters 1–11 | ✅ | ✅ | `resources/cases/case_1..11.tres` carry real titles, summaries, 4 clues, 3 suspects, contradictions, confessions, culprit and accent colour; `docs/design.md` mirrors them. |
-| R4 Persistence & progression | ✅ | ❌ | `GameManager.save_game` writes only `chapter`, `clues` (ids), `reputation`. No room, no clue descriptions, no solved-chapter list, no broken alibis; `load_game` restores descriptions as `""`. |
-| R5 Input & UI flow | ✅ | ❌ | Nothing handles `pause` (`Player.gd` has no pause branch), no pause menu scene exists, and `Game.gd` never touches `Input.mouse_mode`, so the cursor stays captured behind open panels. |
+| R4 Persistence & progression | ✅ | ✅ | `save_game`/`load_game` round-trip chapter, room, clue ids + descriptions, reputation, solved chapters and broken alibis; `start_chapter` resets case state. Verified by `_test_save_file`. |
+| R5 Input & UI flow | ✅ | ✅ | `Player.frozen` gates movement/look; any open panel frees the mouse; ESC opens a pause menu (Resume / Save / Main Menu). Verified by `_test_player_movement` + `_test_game_scene`. |
 | R6 Sprite graphics & animation | 🟡 | 🟡 | Sprite sheets, `SpriteLibrary`, NPC billboards, clue bob/collect, door swing, scene fades and the clue toast **do** exist. But rooms have zero `material` properties, `accent_color` is declared on `CaseData` and read nowhere, `blinds_texture()` is only called from a test, and `noir_screen.gdshader` is pure greyscale. |
 | R7 Noir UI theme & localization | ✅ | ❌ | No `noir_theme.tres` anywhere; no `tr()` call in `scripts/` or `scenes/` (the three hits are `str(...)`); `locales/en.csv` holds 6 keys, all unused at runtime. |
-| R8 Engineering | 🟡 | 🟡 | **Done:** CI installs Godot 4.7.2, `Room.tscn` is gone, `tools/check_deadcode.py` runs as G1. **Not done:** no `tools/coverage.py` (the `coverage` Makefile target just re-runs tests), and `goto_scene`/`quit_game` do not exist — `start_chapter`, `Door.interact` and the menu still call `change_scene_to_file`/`quit` directly. |
+| R8 Engineering | 🟡 | 🟡 | **Done:** CI installs Godot 4.7.2, `Room.tscn` is gone, `tools/check_deadcode.py` runs as G1, `goto_scene`/`quit_game` now exist (R1–R5). **Not done:** no `tools/coverage.py` (the `coverage` Makefile target just re-runs tests). |
 
 Art style is now enforced rather than aspirational — see
 [Art-Style Gate](#art-style-gate-2026-11-30) below and `docs/gates.md` G5.
@@ -74,7 +74,7 @@ Status: ✅ done · 🟡 partial · 🚧 in progress · ⏳ planned
 Statuses reflect the [verification table](#status-verification-2026-11-30) above,
 not the original plan.
 
-### R1 — Data-driven investigation ⏳
+### R1 — Data-driven investigation ✅
 - `CaseData` gains `clues: Array[ClueData]`, `suspects: Array[SuspectData]`,
   `culprit`, `accent_color`. *(the fields exist; nothing reads them yet)*
 - Accusation buttons are built from the case's suspects; a correct accusation
@@ -83,7 +83,7 @@ not the original plan.
   breaks the suspect's alibi (tracked and saved) and plays the confession.
 - Deduction board lists each case clue as found/missing and reports progress.
 
-### R2 — Case-driven room population ⏳
+### R2 — Case-driven room population ✅
 - Rooms expose `ClueSpots/Spot0..3` and `NPCSpots/Spot0..1`; `Game` spawns only
   the active case's uncollected clues and suspects for the loaded room.
 - Collected clues never respawn.
@@ -93,12 +93,12 @@ not the original plan.
   two or three suspects with dialogue, contradictions and confessions, a
   culprit and an accent colour. Generated design docs live in `docs/design.md`.
 
-### R4 — Persistence & progression ⏳
+### R4 — Persistence & progression ✅
 - Save v2: chapter, room, clues (with descriptions), reputation, solved
   chapters, broken alibis. Continue resumes in the saved room.
 - Chapters unlock in order; solved chapters are marked on the main menu.
 
-### R5 — Input & UI flow ⏳
+### R5 — Input & UI flow ✅
 - Opening any panel frees the cursor and freezes movement/look; closing all
   panels recaptures it.
 - ESC opens a pause menu (Resume / Save / Main Menu).

@@ -23,4 +23,4 @@ func interact(_player: Node3D) -> void:
 	GameManager.pending_room = target_room
 	GameManager.pending_spawn = target_spawn
 	GameManager.current_room = target_room
-	get_tree().change_scene_to_file("res://scenes/Game.tscn")
+	GameManager.goto_scene("res://scenes/Game.tscn")

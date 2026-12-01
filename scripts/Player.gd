@@ -7,6 +7,9 @@ const INTERACT_RANGE := 2.5
 var yaw := 0.0
 var pitch := 0.0
 var current_interactable: Node = null
+## Set by Game while a panel is open: the player must not walk or look around
+## behind a dialogue, inventory, deduction, accusation or pause panel.
+var frozen := false
 
 @onready var camera: Camera3D = $Camera3D
 var interact_ray: RayCast3D
@@ -23,40 +26,52 @@ func _ready() -> void:
 	camera.add_child(interact_ray)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		# ESC toggles the pause menu, which owns the cursor for everything else.
+		var game = get_tree().get_first_node_in_group("game")
+		if game != null and game.has_method("toggle_pause"):
+			game.toggle_pause()
+		else:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		return
+	if frozen:
+		return
 	if event is InputEventMouseMotion:
 		yaw -= event.relative.x * MOUSE_SENSITIVITY
 		pitch -= event.relative.y * MOUSE_SENSITIVITY
 		pitch = clamp(pitch, -1.2, 1.2)
 		rotation.y = yaw
 		camera.rotation.x = pitch
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _physics_process(delta: float) -> void:
-	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var dir := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y))
-	if dir.length() > 0.0:
-		dir = dir.normalized()
-		velocity.x = dir.x * SPEED
-		velocity.z = dir.z * SPEED
-		var game = get_tree().get_first_node_in_group("game")
-		if game and game.has_method("play_footstep"):
-			game.play_footstep()
-	else:
+	if frozen:
 		velocity.x = move_toward(velocity.x, 0.0, SPEED)
 		velocity.z = move_toward(velocity.z, 0.0, SPEED)
+	else:
+		var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		var dir := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y))
+		if dir.length() > 0.0:
+			dir = dir.normalized()
+			velocity.x = dir.x * SPEED
+			velocity.z = dir.z * SPEED
+			var game = get_tree().get_first_node_in_group("game")
+			if game and game.has_method("play_footstep"):
+				game.play_footstep()
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, SPEED)
+			velocity.z = move_toward(velocity.z, 0.0, SPEED)
 
 	velocity.y -= 9.8 * delta
 	move_and_slide()
 
 func _process(_delta: float) -> void:
 	current_interactable = null
-	if interact_ray.is_colliding():
+	if not frozen and interact_ray.is_colliding():
 		var collider := interact_ray.get_collider()
 		if collider != null and collider.has_method("interact"):
 			current_interactable = collider
 		elif collider != null and collider.get_parent() != null and collider.get_parent().has_method("interact"):
 			current_interactable = collider.get_parent()
 
-	if Input.is_action_just_pressed("interact") and current_interactable != null:
+	if not frozen and Input.is_action_just_pressed("interact") and current_interactable != null:
 		current_interactable.interact(self)

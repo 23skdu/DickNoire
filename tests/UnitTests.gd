@@ -80,6 +80,8 @@ func _reset_manager(gm) -> void:
 	gm.pending_spawn = "DefaultSpawn"
 	gm.clues.clear()
 	gm.reputation = 0
+	gm.solved_chapters.clear()
+	gm.broken_alibis.clear()
 	gm._load_case(1)
 
 
@@ -108,6 +110,15 @@ func _collect_doors(node: Node, out: Array) -> void:
 		out.append(node)
 	for c in node.get_children():
 		_collect_doors(c, out)
+
+
+# Collects every node exposing the given script property, so tests can find
+# case-spawned clues (clue_id) and suspects (npc_name) inside a room.
+func _find_by_property(node: Node, prop: String, out: Array) -> void:
+	if prop in node:
+		out.append(node)
+	for c in node.get_children():
+		_find_by_property(c, prop, out)
 
 
 # Game.tscn autoplays rain; stop every player before freeing so the dummy
@@ -169,6 +180,29 @@ func _test_clue_helpers(gm) -> void:
 	_check(gm.get_clue_description("test_clue") == "desc", "clue description not returned")
 	_check(gm.has_save(), "collect_clue should autosave")
 
+	# case progress helpers drive the deduction board and the accusation check
+	var ids: Array = gm.case_clue_ids()
+	_check(ids.size() == 3 and ids[0] == "cigarette_case" and ids[1] == "ledger" and ids[2] == "photo",
+		"case_clue_ids wrong: %s" % str(ids))
+	_check(not gm.has_all_case_clues(), "no case clue collected yet")
+	gm.collect_clue("cigarette_case", "Case clue")
+	_check(not gm.has_all_case_clues(), "one of three case clues is not enough")
+	gm.collect_clue("ledger", "Case clue")
+	gm.collect_clue("photo", "Case clue")
+	_check(gm.has_all_case_clues(), "all case clues collected")
+	_check(gm.case_clue_progress()[0] == 3 and gm.case_clue_progress()[1] == 3,
+		"case_clue_progress wrong: %s" % str(gm.case_clue_progress()))
+	_check(not gm.is_chapter_solved(1), "chapter 1 should not be solved yet")
+	_check(gm.mark_chapter_solved(1), "first conviction should be recorded")
+	_check(gm.is_chapter_solved(1), "chapter 1 should now be solved")
+	_check(not gm.mark_chapter_solved(1), "re-convicting should not pay twice")
+	gm.break_alibi("Eddie Malloy")
+	gm.break_alibi("Eddie Malloy")
+	_check(gm.broken_alibis.size() == 1 and gm.broken_alibis[0] == "Eddie Malloy",
+		"break_alibi should record a suspect once: %s" % str(gm.broken_alibis))
+	_check(gm.has_method("goto_scene") and gm.has_method("quit_game"),
+		"scene/quit helpers missing (roadmap R8)")
+
 
 func _test_save_file(gm) -> void:
 	var dir := DirAccess.open("user://")
@@ -177,23 +211,37 @@ func _test_save_file(gm) -> void:
 	_check(not gm.has_save(), "has_save() should be false without a save file")
 	_check(gm.load_game() == false, "load_game() should fail without a save file")
 
-	# full round trip: chapter + clues + reputation
+	# full round trip: chapter + clues + reputation + case progress
 	gm.current_chapter = 4
 	gm.reputation = 30
 	gm.clues.clear()
 	gm.collect_clue("save_a", "Alpha")
 	gm.collect_clue("save_b", "Beta")
+	gm.solved_chapters.clear()
+	gm.solved_chapters.append(2)
+	gm.solved_chapters.append(4)
+	gm.broken_alibis.clear()
+	gm.broken_alibis.append("Eddie Malloy")
 	gm.save_game()
 	_check(gm.has_save(), "has_save() should be true after save_game()")
 	gm.current_chapter = 1
 	gm.reputation = 0
 	gm.clues.clear()
+	gm.solved_chapters.clear()
+	gm.broken_alibis.clear()
 	gm.current_case = null
 	_check(gm.load_game(), "load_game() failed on an existing save")
 	_check(gm.current_chapter == 4, "chapter not restored (got %s)" % gm.current_chapter)
 	_check(gm.reputation == 30, "reputation not restored (got %s)" % gm.reputation)
 	_check(gm.clues.size() == 2, "clue count not restored (got %d)" % gm.clues.size())
 	_check(gm.has_clue("save_a") and gm.has_clue("save_b"), "clue ids not restored")
+	# without descriptions the evidence picker and inventory are blank after Continue
+	_check(gm.get_clue_description("save_a") == "Alpha" and gm.get_clue_description("save_b") == "Beta",
+		"clue descriptions not restored: %s" % str(gm.clues))
+	_check(gm.solved_chapters.size() == 2 and gm.solved_chapters[0] == 2 and gm.solved_chapters[1] == 4,
+		"solved_chapters not restored: %s" % str(gm.solved_chapters))
+	_check(gm.broken_alibis.size() == 1 and gm.broken_alibis[0] == "Eddie Malloy",
+		"broken_alibis not restored: %s" % str(gm.broken_alibis))
 	_check(gm.current_case != null and gm.current_case.get("chapter") == 4,
 		"case for the saved chapter was not loaded")
 	_reset_manager(gm)
@@ -367,6 +415,26 @@ func _test_rooms() -> void:
 		add_child(inst)  # run _ready so doors/clues/NPCs build their visuals
 		_check(inst.get_node_or_null("Floor") != null, "%s has no floor" % rn)
 		_check(inst.get_node_or_null("Spawns/DefaultSpawn") != null, "%s has no DefaultSpawn" % rn)
+		# spot markers the active case spawns into (roadmap R2)
+		for i in range(4):
+			var spot = inst.get_node_or_null("ClueSpots/Spot%d" % i)
+			_check(spot != null, "%s missing ClueSpots/Spot%d" % [rn, i])
+			if spot != null:
+				_check(absf(spot.position.x) <= 6.0 and absf(spot.position.z) <= 6.0 and spot.position.y > 0.0,
+					"%s ClueSpots/Spot%d sits outside the room: %s" % [rn, i, spot.position])
+		for i in range(2):
+			var nspot = inst.get_node_or_null("NPCSpots/Spot%d" % i)
+			_check(nspot != null, "%s missing NPCSpots/Spot%d" % [rn, i])
+			if nspot != null:
+				_check(absf(nspot.position.x) <= 6.0 and absf(nspot.position.z) <= 6.0 and nspot.position.y > 0.0,
+					"%s NPCSpots/Spot%d sits outside the room: %s" % [rn, i, nspot.position])
+		# no baked-in evidence: the active case provides it (roadmap R2)
+		var baked := []
+		_find_by_property(inst, "clue_id", baked)
+		_check(baked.is_empty(), "%s has baked-in clue instances" % rn)
+		baked.clear()
+		_find_by_property(inst, "npc_name", baked)
+		_check(baked.is_empty(), "%s has baked-in NPC instances" % rn)
 		var spawns = inst.get_node_or_null("Spawns")
 		var names: Array[String] = []
 		if spawns != null:
@@ -476,6 +544,44 @@ func _test_game_scene(gm) -> void:
 		_check(is_equal_approx(game.player.global_position.y, room_spawn.global_position.y)
 			and is_equal_approx(game.player.global_position.z, room_spawn.global_position.z),
 			"player should start at the room spawn (player %s, spawn %s)" % [game.player.global_position, room_spawn.global_position])
+
+	# --- case-driven spawning (R2) -----------------------------------------
+	# case 1 puts the ledger and Eddie Malloy in the docks; both must be built
+	# from the case file at their spot markers, with no baked-in copies.
+	if container.get_child_count() == 1:
+		var room = container.get_child(0)
+		var clues := []
+		_find_by_property(room, "clue_id", clues)
+		_check(clues.size() == 1 and String(clues[0].clue_id) == "ledger",
+			"docks should spawn case clue 'ledger', got %d" % clues.size())
+		if clues.size() == 1:
+			var spot = room.get_node_or_null("ClueSpots/Spot0")
+			_check(spot != null and is_equal_approx(clues[0].position.y, spot.position.y),
+				"spawned clue should sit on ClueSpots/Spot0 (clue %s, spot %s)" % [clues[0].position, spot.position if spot != null else "<missing>"])
+		var npcs := []
+		_find_by_property(room, "npc_name", npcs)
+		_check(npcs.size() == 1 and String(npcs[0].npc_name) == "Eddie Malloy",
+			"docks should spawn suspect 'Eddie Malloy', got %d" % npcs.size())
+		_check(npcs.size() == 1 and String(npcs[0].archetype) == "dockworker",
+			"suspect should carry its case archetype")
+
+	# collected clues must not respawn (R2)
+	gm.collect_clue("ledger", "Already found")
+	_stop_audio(game)
+	game.free()
+	gm.pending_room = "docks"
+	gm.pending_spawn = "DefaultSpawn"
+	game = load("res://scenes/Game.tscn").instantiate()
+	add_child(game)
+	container = game.get_node("RoomContainer")
+	if container.get_child_count() == 1:
+		var room2 = container.get_child(0)
+		var clues2 := []
+		_find_by_property(room2, "clue_id", clues2)
+		_check(clues2.is_empty(), "a collected clue must not respawn (got %d)" % clues2.size())
+		var npcs2 := []
+		_find_by_property(room2, "npc_name", npcs2)
+		_check(npcs2.size() == 1, "suspects should still spawn after the clue is taken (got %d)" % npcs2.size())
 	_stop_audio(game)
 	game.free()
 
@@ -503,11 +609,25 @@ func _test_game_scene(gm) -> void:
 	var item = _live_child(game.inventory_vbox, 0)
 	_check(item != null and item.text == "- hud_a: Clue A",
 		"inventory item wrong: %s" % (item.text if item != null else "<null>"))
+
+	# the board tracks the active case's clues, not the inventory (roadmap R1)
 	game._refresh_deduction()
-	_check(_live_count(game.deduction_clues) == 2, "deduction board should list 2 clues, got %d" % _live_count(game.deduction_clues))
+	_check(_live_count(game.deduction_clues) == 4,
+		"deduction board should list 3 case clues + a summary, got %d" % _live_count(game.deduction_clues))
 	item = _live_child(game.deduction_clues, 0)
-	_check(item != null and item.text == "• hud_a",
+	_check(item != null and item.text == "[ ] Cigarette Case",
 		"deduction item wrong: %s" % (item.text if item != null else "<null>"))
+	var summary = _live_child(game.deduction_clues, 3)
+	_check(summary != null and summary.text == "Found 0 of 3",
+		"deduction summary wrong: %s" % (summary.text if summary != null else "<null>"))
+	gm.collect_clue("cigarette_case", "Found it")
+	game._refresh_deduction()
+	item = _live_child(game.deduction_clues, 0)
+	_check(item != null and item.text == "[X] Cigarette Case",
+		"collected case clue not marked found: %s" % (item.text if item != null else "<null>"))
+	summary = _live_child(game.deduction_clues, 3)
+	_check(summary != null and summary.text == "Found 1 of 3",
+		"deduction summary wrong: %s" % (summary.text if summary != null else "<null>"))
 
 	gm.clues.clear()
 	game._refresh_inventory()
@@ -515,11 +635,22 @@ func _test_game_scene(gm) -> void:
 	item = _live_child(game.inventory_vbox, 0)
 	_check(item != null and item.text == "(no clues collected)",
 		"empty inventory placeholder wrong: %s" % (item.text if item != null else "<null>"))
+
+	# with no case file loaded the board falls back to the raw inventory
+	var saved_case = gm.current_case
+	gm.current_case = null
 	game._refresh_deduction()
 	_check(_live_count(game.deduction_clues) == 1, "empty deduction board should show one placeholder")
 	item = _live_child(game.deduction_clues, 0)
 	_check(item != null and item.text == "(collect clues first)",
 		"empty deduction placeholder wrong: %s" % (item.text if item != null else "<null>"))
+	gm.collect_clue("fallback_a", "Fallback")
+	game._refresh_deduction()
+	item = _live_child(game.deduction_clues, 0)
+	_check(item != null and item.text == "• fallback_a",
+		"caseless deduction item wrong: %s" % (item.text if item != null else "<null>"))
+	gm.current_case = saved_case
+	gm.clues.clear()
 
 	# --- interaction prompt -------------------------------------------------
 	var looker = Interactable.new()
@@ -567,26 +698,46 @@ func _test_game_scene(gm) -> void:
 	game._on_dialogue_close()
 	_check(game.current_npc == null, "dialogue handlers should stay closed with no NPC")
 
-	# presenting evidence, including the contradiction line
+	# presenting evidence goes through the picker, then applies the clue (R1)
 	gm.clues.clear()
 	gm.collect_clue("present_a", "The ledger")
 	npc.contradiction_clue = "present_b"
 	game.open_dialogue(npc)
 	game._on_dialogue_present()
+	_check(game.evidence_box.visible, "present should open the evidence picker")
+	_check(_live_count(game.evidence_box) == 1, "picker should offer the one unshown clue, got %d" % _live_count(game.evidence_box))
+	var ebtn = _live_child(game.evidence_box, 0)
+	_check(ebtn != null and ebtn.text == "The ledger",
+		"evidence button should use the clue description: %s" % (ebtn.text if ebtn != null else "<null>"))
+	if ebtn != null:
+		ebtn.pressed.emit()
 	_check(game.dialogue_text.text == "Witness: Hmm, interesting. (The ledger)",
 		"present text wrong: " + game.dialogue_text.text)
+	_check(not game.evidence_box.visible, "picker should close after presenting")
+	# already-presented clues drop out of the picker
 	game._on_dialogue_present()
 	_check(game.dialogue_text.text == "Witness: You have nothing new to show me.",
 		"empty present text wrong: " + game.dialogue_text.text)
 	gm.collect_clue("present_b", "The photograph")
 	game.open_dialogue(npc)
 	game._on_dialogue_present()
-	game._on_dialogue_present()
+	_check(_live_count(game.evidence_box) == 2, "picker should offer both clues, got %d" % _live_count(game.evidence_box))
+	game._present_clue("present_a")
+	game._present_clue("present_b")
 	_check(game.dialogue_text.text == "Witness: ...You got me. That changes everything.",
 		"contradiction text wrong: " + game.dialogue_text.text)
+	_check(gm.broken_alibis.size() == 1 and gm.broken_alibis[0] == "Witness",
+		"contradiction should record the broken alibi: %s" % str(gm.broken_alibis))
+	# a confession set on the suspect is shown instead of the generic line
+	npc.confession = "I confess."
+	game.open_dialogue(npc)
+	game._present_clue("present_b")
+	_check(game.dialogue_text.text == "Witness: I confess.",
+		"confession text wrong: " + game.dialogue_text.text)
 	game._on_dialogue_close()
 
 	# --- deduction conclusion ------------------------------------------------
+	# A case file demands every clue of that case, not just one (R1).
 	gm.clues.clear()
 	game.deduction_panel.visible = true
 	game._on_deduction_conclude()
@@ -594,25 +745,74 @@ func _test_game_scene(gm) -> void:
 	_check(game.prompt_label.text == "Not enough evidence.", "prompt wrong: " + game.prompt_label.text)
 	gm.collect_clue("deduce_a", "Proof")
 	game._on_deduction_conclude()
-	_check(not game.deduction_panel.visible, "board should close once there is evidence")
+	_check(game.deduction_panel.visible,
+		"one stray clue is not the case's evidence: board should stay open")
+	for id in gm.case_clue_ids():
+		gm.collect_clue(id, "Proof")
+	game._on_deduction_conclude()
+	_check(not game.deduction_panel.visible, "board should close once every case clue is in")
 	_check(game.prompt_label.text == "Case concluded!", "prompt wrong: " + game.prompt_label.text)
 
 	# --- accusations ---------------------------------------------------------
 	gm.clues.clear()
 	gm.reputation = 0
+	gm.solved_chapters.clear()
+	# the buttons are rebuilt from the case file, not hard-coded (R1)
+	game._refresh_accusation()
+	_check(_live_count(game.suspect_box) == 2, "case 1 should offer 2 suspects, got %d" % _live_count(game.suspect_box))
+	var acc_btn = _live_child(game.suspect_box, 0)
+	_check(acc_btn != null and acc_btn.text == "Accuse Mara Voss",
+		"accusation button wrong: %s" % (acc_btn.text if acc_btn != null else "<null>"))
+
 	game._on_accuse("Mara Voss")
 	_check(gm.reputation == -5, "accusing without evidence should cost reputation (got %d)" % gm.reputation)
 	_check(game.accusation_outcome.text == "Wrong accusation. The case remains unsolved.",
 		"outcome wrong: " + game.accusation_outcome.text)
-	gm.collect_clue("acc_1", "One")
-	gm.collect_clue("acc_2", "Two")
-	gm.collect_clue("acc_3", "Three")
-	game._on_accuse("Unknown")
-	_check(gm.reputation == -10, "wrong suspect should cost reputation (got %d)" % gm.reputation)
+	# some clues, but not the whole case, is still not enough
+	gm.collect_clue("cigarette_case", "One")
+	gm.collect_clue("ledger", "Two")
 	game._on_accuse("Mara Voss")
-	_check(gm.reputation == 0, "correct accusation should pay +10 (got %d)" % gm.reputation)
+	_check(gm.reputation == -10, "partial evidence should still fail (got %d)" % gm.reputation)
+	gm.collect_clue("photo", "Three")
+	game._on_accuse("Unknown")
+	_check(gm.reputation == -15, "wrong suspect should cost reputation (got %d)" % gm.reputation)
+	game._on_accuse("Mara Voss")
+	_check(gm.reputation == -5, "correct accusation should pay +10 (got %d)" % gm.reputation)
 	_check(game.accusation_outcome.text.begins_with("Correct!"),
 		"outcome wrong: " + game.accusation_outcome.text)
+	_check(gm.is_chapter_solved(1), "chapter 1 should be recorded as solved")
+	# conviction pays once, so re-accusing cannot farm reputation (R1)
+	game._on_accuse("Mara Voss")
+	_check(gm.reputation == -5, "re-accusing must not pay again (got %d)" % gm.reputation)
+	_check(game.accusation_outcome.text == "Mara Voss is already behind bars.",
+		"outcome wrong: " + game.accusation_outcome.text)
+
+	# --- panel gating + pause menu (R5) --------------------------------------
+	# Headless CI always reports MOUSE_MODE_VISIBLE (the dummy display server
+	# has no cursor to capture), so the observable contract is: a panel open =>
+	# visible cursor + frozen player; all closed => unfrozen player.
+	game.inventory_panel.visible = true
+	game._process(0.0)
+	_check(game.player.frozen, "an open panel should freeze the player")
+	_check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "an open panel should free the mouse")
+	_check(game._any_panel_open(), "_any_panel_open should see the inventory")
+	game.inventory_panel.visible = false
+	game._process(0.0)
+	_check(not game.player.frozen, "closing the last panel should unfreeze the player")
+	_check(not game._any_panel_open(), "_any_panel_open should be false with no panels")
+
+	game.toggle_pause()
+	_check(game.pause_panel.visible, "toggle_pause should open the pause menu")
+	_check(game.player.frozen, "the pause menu should freeze the player")
+	game.pause_save.pressed.emit()
+	_check(not game.pause_panel.visible, "saving should close the pause menu")
+	_check(game.prompt_label.text == "Game saved.", "save feedback wrong: " + game.prompt_label.text)
+	game.toggle_pause()
+	_check(game.pause_panel.visible, "toggle_pause should reopen the pause menu")
+	game.pause_resume.pressed.emit()
+	_check(not game.pause_panel.visible, "Resume should close the pause menu")
+	_check(not game.player.frozen, "resuming should unfreeze the player")
+	_check(not game._any_panel_open(), "resume should leave no panel open")
 
 	game._on_dialogue_close()
 	npc.free()
@@ -761,6 +961,25 @@ func _test_player_movement(gm) -> void:
 	esc.pressed = true
 	player._unhandled_input(esc)
 	_check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "ESC should release the mouse cursor")
+	_check(game.pause_panel.visible, "ESC should open the pause menu")
+	_check(player.frozen, "the pause menu should freeze the player")
+
+	# a paused player ignores movement and mouse look (R5)
+	var frozen_yaw: float = player.rotation.y
+	Input.action_press("move_forward")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_check(absf(player.velocity.z) < 0.05, "a paused player must not move (vel %s)" % player.velocity)
+	var look := InputEventMouseMotion.new()
+	look.relative = Vector2(500.0, 0.0)
+	player._unhandled_input(look)
+	_check(is_equal_approx(player.rotation.y, frozen_yaw), "a paused player must not turn")
+	Input.action_release("move_forward")
+
+	# resuming restores control (the cursor is recaptured, which headless CI
+	# cannot observe -- see the note in _test_game_scene)
+	game.close_pause()
+	_check(not player.frozen, "resuming should unfreeze the player")
 
 	_stop_audio(game)
 	game.free()

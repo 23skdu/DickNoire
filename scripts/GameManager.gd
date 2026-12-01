@@ -7,6 +7,12 @@ var pending_spawn: String = "DefaultSpawn"
 var pending_room: String = "office"
 var current_case: Resource = null
 var reputation: int = 0
+## Chapters already convicted. A correct accusation pays reputation once, so
+## re-accusing the same culprit cannot farm it (roadmap R1).
+var solved_chapters: Array[int] = []
+## Suspects whose story has been broken by evidence. Tracked and saved so a
+## confession survives Continue (roadmap R1).
+var broken_alibis: Array[String] = []
 
 func _ready() -> void:
 	_setup_input()
@@ -78,6 +84,8 @@ func start_chapter(n: int) -> void:
 	pending_room = "office"
 	pending_spawn = "DefaultSpawn"
 	clues.clear()
+	# Broken alibis belong to the previous case's suspects.
+	broken_alibis.clear()
 	_load_case(n)
 	get_tree().change_scene_to_file("res://scenes/Game.tscn")
 
@@ -105,14 +113,82 @@ func get_clue_description(id: String) -> String:
 			return c.get("description", "")
 	return ""
 
+
+# --- case progress (roadmap R1) ---------------------------------------------
+
+## Every clue id the active case requires, or [] when no case is loaded.
+func case_clue_ids() -> Array:
+	if current_case == null:
+		return []
+	var out := []
+	for id in current_case.get_clue_ids():
+		out.append(str(id))
+	return out
+
+
+## True once every clue of the active case has been collected.
+func has_all_case_clues() -> bool:
+	var ids := case_clue_ids()
+	if ids.is_empty():
+		return false
+	for id in ids:
+		if not has_clue(id):
+			return false
+	return true
+
+
+## How many of the active case's clues have been found, for the deduction board.
+func case_clue_progress() -> Array[int]:
+	var out: Array[int] = [0, case_clue_ids().size()]
+	for id in case_clue_ids():
+		if has_clue(id):
+			out[0] += 1
+	return out
+
+
+func is_chapter_solved(chapter: int) -> bool:
+	return solved_chapters.has(chapter)
+
+
+## Records a conviction. Returns true only the first time, so reputation is
+## paid exactly once per chapter.
+func mark_chapter_solved(chapter: int) -> bool:
+	if solved_chapters.has(chapter):
+		return false
+	solved_chapters.append(chapter)
+	return true
+
+
+func break_alibi(suspect: String) -> void:
+	if suspect != "" and not broken_alibis.has(suspect):
+		broken_alibis.append(suspect)
+
+
+## Scene changes and quitting go through the manager so they are testable
+## (roadmap R8).
+func goto_scene(path: String) -> void:
+	get_tree().change_scene_to_file(path)
+
+
+func quit_game() -> void:
+	get_tree().quit()
+
 func save_game() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("game", "chapter", current_chapter)
+	cfg.set_value("game", "room", current_room)
 	var ids: PackedStringArray = PackedStringArray()
+	var descs: PackedStringArray = PackedStringArray()
 	for c in clues:
 		ids.append(str(c.get("id", "")))
+		# descriptions must round-trip or the inventory and evidence picker are
+		# empty after Continue
+		descs.append(str(c.get("description", "")))
+	cfg.set_value("game", "clue_descriptions", descs)
 	cfg.set_value("game", "clues", ids)
 	cfg.set_value("game", "reputation", reputation)
+	cfg.set_value("game", "solved_chapters", solved_chapters.duplicate())
+	cfg.set_value("game", "broken_alibis", broken_alibis.duplicate())
 	cfg.save("user://save.cfg")
 
 func load_game() -> bool:
@@ -120,11 +196,23 @@ func load_game() -> bool:
 	if cfg.load("user://save.cfg") != OK:
 		return false
 	current_chapter = int(cfg.get_value("game", "chapter", 1))
+	current_room = str(cfg.get_value("game", "room", "office"))
+	pending_room = current_room
 	reputation = int(cfg.get_value("game", "reputation", 0))
 	clues.clear()
 	var ids = cfg.get_value("game", "clues", PackedStringArray())
-	for id in ids:
-		clues.append({"id": str(id), "description": ""})
+	var descs = cfg.get_value("game", "clue_descriptions", PackedStringArray())
+	for i in ids.size():
+		var desc := ""
+		if i < descs.size():
+			desc = str(descs[i])
+		clues.append({"id": str(ids[i]), "description": desc})
+	solved_chapters.clear()
+	for ch in cfg.get_value("game", "solved_chapters", []):
+		solved_chapters.append(int(ch))
+	broken_alibis.clear()
+	for s in cfg.get_value("game", "broken_alibis", []):
+		broken_alibis.append(str(s))
 	_load_case(current_chapter)
 	return true
 

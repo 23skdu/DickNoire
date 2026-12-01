@@ -123,6 +123,9 @@ offset_bottom = 420.0
 [node name="Text" type="Label" parent="HUD/Dialogue/VBox"]
 text = ""
 
+[node name="Evidence" type="VBoxContainer" parent="HUD/Dialogue/VBox"]
+visible = false
+
 [node name="Buttons" type="HBoxContainer" parent="HUD/Dialogue/VBox"]
 
 [node name="Next" type="Button" parent="HUD/Dialogue/VBox/Buttons"]
@@ -163,11 +166,35 @@ offset_bottom = 560.0
 [node name="Title" type="Label" parent="HUD/Accusation/VBox"]
 text = "Accusation"
 
-[node name="Suspect1" type="Button" parent="HUD/Accusation/VBox"]
-text = "Accuse Mara Voss"
-
-[node name="Suspect2" type="Button" parent="HUD/Accusation/VBox"]
-text = "Accuse Unknown"
+[node name="Suspects" type="VBoxContainer" parent="HUD/Accusation/VBox"]
 
 [node name="Outcome" type="Label" parent="HUD/Accusation/VBox"]
 text = ""
+
+[node name="Pause" type="PanelContainer" parent="HUD"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -140.0
+offset_top = -110.0
+offset_right = 140.0
+offset_bottom = 110.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="HUD/Pause"]
+
+[node name="Title" type="Label" parent="HUD/Pause/VBox"]
+text = "PAUSED"
+
+[node name="Resume" type="Button" parent="HUD/Pause/VBox"]
+text = "Resume"
+
+[node name="Save" type="Button" parent="HUD/Pause/VBox"]
+text = "Save Game"
+
+[node name="MainMenu" type="Button" parent="HUD/Pause/VBox"]
+text = "Main Menu"

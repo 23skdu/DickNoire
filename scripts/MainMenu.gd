@@ -35,7 +35,7 @@ func _ready() -> void:
 		cont_btn.custom_minimum_size = Vector2(260, 40)
 		cont_btn.pressed.connect(func():
 			if GameManager.load_game():
-				get_tree().change_scene_to_file("res://scenes/Game.tscn")
+				GameManager.goto_scene("res://scenes/Game.tscn")
 		)
 		vbox.add_child(cont_btn)
 
@@ -47,7 +47,7 @@ func _ready() -> void:
 
 	var quit_btn := Button.new()
 	quit_btn.text = "Quit"
-	quit_btn.pressed.connect(func(): get_tree().quit())
+	quit_btn.pressed.connect(func(): GameManager.quit_game())
 	vbox.add_child(quit_btn)
 
 	close_settings.pressed.connect(func(): settings_panel.visible = false)
