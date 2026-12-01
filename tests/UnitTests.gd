@@ -23,6 +23,9 @@ const PAD_BUTTON_ACTIONS: Array[String] = [
 	"interact", "inventory", "deduction", "accusation",
 ]
 const EXPECTED_TRANSLATIONS: int = 6
+## Floor on the number of sprite assets the art-style gate covers.
+const EXPECTED_ART_ASSETS: int = 20
+const ArtStyle := preload("res://tests/ArtStyle.gd")
 
 var _failures: Array[String] = []
 
@@ -36,6 +39,7 @@ func _ready() -> void:
 	_test_save_file(gm)
 	_test_case_data(gm)
 	_test_sprite_library()
+	_test_art_style()
 	_test_interactables(gm)
 	_test_npc_dialogue()
 	_test_rooms()
@@ -268,6 +272,23 @@ func _test_sprite_library() -> void:
 	_check(SpriteLibrary.shadow_texture() != null, "shadow_texture failed")
 	_check(SpriteLibrary.blinds_texture() != null, "blinds_texture failed")
 	_check(SpriteLibrary.character_pixel_size() > 0.0, "character_pixel_size wrong")
+
+
+# --- art style ----------------------------------------------------------------
+
+# The design calls for pure black and white, high contrast and the Moiré Motif.
+# tests/ArtStyle.gd turns that into numbers; tools/art_report.gd prints them for
+# a human, and this test stops CI when an asset drifts off style. Re-grade the
+# sprites with `godot --path . --script res://tools/apply_art_style.gd`.
+func _test_art_style() -> void:
+	var paths := ArtStyle.asset_paths()
+	_check(not paths.is_empty(), "no sprite assets found to check")
+	_check(paths.size() >= EXPECTED_ART_ASSETS,
+		"expected at least %d sprite assets, found %d" % [EXPECTED_ART_ASSETS, paths.size()])
+	for path in paths:
+		var issues := ArtStyle.problems(path)
+		for issue in issues:
+			_check(false, issue)
 
 
 # --- world objects -----------------------------------------------------------

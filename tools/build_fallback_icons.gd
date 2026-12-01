@@ -1,24 +1,33 @@
 extends SceneTree
 
-## Generates clean noir B&W 256x256 RGBA icons for clue items that don't yet
-## have a rendered PNG in res://assets/sprites/icons/.
+## Generates film-noir B&W 256x256 RGBA icons for the clue items that have no
+## hand-illustrated source art. The illustrated set (cigarette_case, ledger,
+## letter, photo) is produced by tools/build_sprites.gd and is never touched
+## here.
 ##
-##   godot --headless --script res://tools/build_fallback_icons.gd
+##   godot --headless --path . --script res://tools/build_fallback_icons.gd -- [--force]
+##
+## --force rewrites icons that already exist; without it only missing files are
+## generated. The result is checked by tests/ArtStyle.gd (contrast, highlights,
+## fine line work) and the moiré pass in tools/apply_art_style.gd.
 
 const SIZE := 256
 const OUT_DIR := "res://assets/sprites/icons"
 
+## Icons drawn from signed distance fields rather than illustrations.
+const PROCEDURAL: Array[String] = [
+	"bottle", "film", "key", "knife", "locket", "matchbook", "money",
+	"revolver", "ring", "ticket",
+]
+
 
 func _init() -> void:
+	var force := OS.get_cmdline_user_args().has("--force")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
-	var icons := [
-		"bottle", "cigarette_case", "film", "key", "knife", "ledger", "letter",
-		"locket", "matchbook", "money", "photo", "revolver", "ring", "ticket",
-	]
-	for k in icons:
+	for k in PROCEDURAL:
 		var path := "%s/%s.png" % [OUT_DIR, k]
 		var abs_path := ProjectSettings.globalize_path(path)
-		if FileAccess.file_exists(abs_path):
+		if FileAccess.file_exists(abs_path) and not force:
 			continue
 		var img := _render_icon(k)
 		var err := img.save_png(abs_path)
@@ -42,15 +51,28 @@ func _render_icon(kind: String) -> Image:
 				var n2 := Vector2(gx, gy)
 				var nz := sqrt(maxf(0.0, 1.0 - minf(1.0, n2.length_squared() * 18.0)))
 				var normal := Vector3(n2.x * 3.0, n2.y * 3.0, nz).normalized()
-				var light_dir := Vector3(-0.55, -0.65, 0.52).normalized()
-				var diff := maxf(0.0, normal.dot(light_dir))
-				var rim := pow(1.0 - nz, 2.2) * 0.7
-				var spec := pow(maxf(0.0, normal.dot(Vector3(-0.35, -0.45, 0.82).normalized())), 16.0)
-				var inner := clampf(-d * 4.0, 0.0, 1.0)
-				var stripe := 0.88 + 0.12 * sin((nx * 18.0 + ny * 14.0))
-				var lum := clampf((0.12 + 0.62 * diff * inner + rim + 0.45 * spec) * stripe, 0.04, 0.98)
-				if d > -0.025:
-					lum *= 0.25
+				# Low-key noir lighting: one hard key from the upper left, a weak
+				# cold fill from the right, a hot rim from behind and a tight
+				# specular that blows out to paper white.
+				var diff := maxf(0.0, normal.dot(Vector3(-0.5, -0.72, 0.48).normalized()))
+				var fill := maxf(0.0, normal.dot(Vector3(0.72, -0.1, 0.42).normalized())) * 0.16
+				var rim := pow(1.0 - nz, 2.6) * 1.15
+				var spec := pow(maxf(0.0, normal.dot(Vector3(-0.3, -0.4, 0.87).normalized())), 30.0) * 3.2
+				# Ambient occlusion toward the silhouette keeps the form from flattening
+				# out, but stays shallow so thin shapes (key shafts, blades) keep a
+				# lit core instead of being swallowed by their own outline.
+				var ao := 0.30 + 0.70 * clampf(-d * 30.0, 0.0, 1.0)
+				var lum := (0.03 + 1.15 * diff + fill + rim + spec) * ao
+				# Directional falloff from the key light: the upper-left of the
+				# object burns out while the lower-right sinks into black.
+				var key_pool := clampf(0.55 - (nx * 0.42 + ny * 0.58), 0.0, 1.2)
+				lum *= lerp(0.26, 1.85, key_pool)
+				# Ink outline: a ~3px drawn line around the silhouette
+				var outline := smoothstep(-0.026, -0.007, d)
+				lum = clampf(lum, 0.0, 1.0) * lerp(1.0, 0.12, outline)
+				# Filmic shoulder - crush the shadows, let the highlights blow out
+				lum = smoothstep(0.0, 1.0, lum)
+				lum = clampf(pow(lum, 0.78), 0.0, 1.0)
 				img.set_pixel(x, y, Color(lum, lum, lum, alpha))
 	return img
 

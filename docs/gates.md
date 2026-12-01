@@ -8,7 +8,7 @@ This document explains the automated quality and accuracy gates enforced locally
 
 ## 1. Gate Overview
 
-Every commit and pull request must pass all four stages of the `make precommit`
+Every commit and pull request must pass all five stages of the `make precommit`
 pipeline before code is accepted:
 
 | Gate | Target / Command | Purpose |
@@ -17,6 +17,11 @@ pipeline before code is accepted:
 | **G2: Asset & Translation Import Gate** | `godot --headless --import` | Runs Godot 4.7 headless asset import across textures (`assets/sprites/**`), audio (`assets/audio/**`), shaders (`shaders/**`), and localization CSVs (`locales/en.csv` -> `locales/en.en.translation`). Fails if any resource or global `class_name` fails to register or import. |
 | **G3: Resource & Scene Integrity Gate** | `godot --headless --scene res://tests/TestRunner.tscn --quit` | Loads every core script (`scripts/*.gd`), every scene (`scenes/*.tscn`, `scenes/rooms/*.tscn`), every shader (`shaders/*.gdshader`), and every case resource (`resources/cases/case_1..11.tres`). Fails with exit code `1` on any parse error, broken `ExtResource`, or missing file. |
 | **G4: Functional & Accuracy Unit Test Gate** | `godot --headless --max-fps 60 --scene res://tests/UnitTests.tscn --quit-after 1800` | Executes the automated unit and integration suite in `tests/UnitTests.gd` and verifies that `"Unit tests passed."` is emitted and the process exits `0`. |
+| **G5: Film-Noir Art-Style Gate** | `_test_art_style()` inside G4 (`tests/ArtStyle.gd`) | Verifies every PNG under `assets/sprites/**` conforms to the design's art direction — see §5. Fails G4 (and therefore the commit) if any asset drifts off style. |
+
+G1–G4 run as separate `make precommit` stages; **G5 runs inside G4** because it
+is implemented as a test, so it needs no extra Makefile target and is reported
+with the rest of the suite.
 
 ---
 
@@ -68,6 +73,13 @@ project:
     - Steps real physics frames to verify `CharacterBody3D` velocity, footstep
       audio cooldown triggering, deceleration on key release, camera pitch
       clamping, and mouse cursor release on `ESC`.
+11. **Film-Noir Art Style (`_test_art_style`)** — *gate G5*
+    - Loads every PNG under `assets/sprites/{icons,characters,portraits}` and
+      runs `tests/ArtStyle.problems()` against it, failing on any asset that is
+      not greyscale, lacks contrast, has no hot highlights or crushed blacks,
+      lacks fine line work, or is missing the moiré interference motif. Also
+      asserts at least 20 assets are covered, so a deleted sprite cannot quietly
+      shrink the gate.
 
 ---
 
@@ -97,3 +109,72 @@ make install-hooks
 This installs `tools/pre-commit` into `.git/hooks/pre-commit`, which runs
 `make precommit` automatically before every `git commit`. If any gate fails, the
 commit is aborted with a non-zero exit status.
+
+---
+
+## 5. Art-Style Gate (G5) — `tests/ArtStyle.gd`
+
+`docs/design.md` fixes the look of the game in three numbers-bearing rules:
+**"Pure black and white"**, **"high contrast"** and the **"Moiré Motif —
+interference patterns appear on surfaces"**. G5 turns each into a measurable
+check so a sprite cannot silently drift off style.
+
+### Metrics
+
+All metrics are computed over **opaque pixels only** (`alpha >= 0.5`), so the
+transparent padding around a sprite cannot dilute a result.
+
+| Metric | Design rule | Threshold |
+|--------|-------------|-----------|
+| `spread` | Pure black and white | greyscale channel spread `<= 2` |
+| `sd` | High contrast | luminance std. dev. `>= 0.25` |
+| `hi_frac` | Hot highlights | fraction at luminance `>= 0.80` is `>= 0.01` |
+| `lo_frac` | Crushed blacks | fraction at luminance `<= 0.12` is `>= 0.10` |
+| `detail` | Fine line work | mean horizontal `abs(delta L)` `>= 0.02` |
+| `moire` | Moiré Motif | correlation with the reference grating `>= 0.06` |
+
+### The moiré check
+
+`moire` is a **Pearson correlation between a high-passed copy of the artwork and
+the exact reference grating** that `tools/apply_art_style.gd` stamps — two
+interference gratings of 6 px and 7 px period rotated to ±0.14 rad.
+
+Two details make it discriminate:
+
+- **High-passing** with a 4 px difference tap. Faces, fabric and hand-drawn
+  detail carry far more variance than the stamp does and would otherwise drown
+  it; the tap cancels anything broader than a few pixels while passing the
+  6 px and 7 px gratings at full gain.
+- **Matching against the known pattern** rather than "some high frequency", so
+  the gate verifies *the* motif rather than generic sharpness.
+
+Measured on the current corpus: unstyled art scores **−0.04 … 0.01**, styled art
+**0.12 … 0.36**. The threshold of `0.06` sits in the middle of that gap.
+
+### Tools
+
+| Command | Purpose |
+|---------|---------|
+| `godot --path . --script res://tools/art_report.gd` | Prints the metric table for all assets and exits non-zero on any failure. |
+| `godot --path . --script res://tools/art_report.gd -- --from <dir>` | Re-runs the gate against another directory — used to prove it rejects art that has not been styled. |
+| `godot --path . --script res://tools/apply_art_style.gd` | One-shot re-grade: greyscale → filmic S-curve (black 0.05 / white 0.95, strength 0.40) → moiré stamp. Writes in place; add `--out <dir>` to preview elsewhere first. |
+| `godot --path . --headless --script res://tools/build_fallback_icons.gd -- --force` | Regenerates the 10 procedural icons with low-key noir lighting (key/fill/rim/spec, AO, ink outline, filmic shoulder). The 4 illustrated icons are never touched. |
+
+> **The grade compounds.** `apply_art_style.gd` is a pipeline step, not an
+> idempotent filter — re-running it pushes the contrast further each time.
+> Restore the originals with `git checkout -- assets/sprites` before re-grading.
+
+### Proven to bite
+
+Restoring a single pre-style `bottle.png` from the previous commit makes the
+suite fail:
+
+```
+FAIL: bottle.png is too flat for noir (luminance sd 0.124, want >= 0.25)
+FAIL: bottle.png has no hot highlights (hi_frac 0.0000, want >= 0.01)
+FAIL: bottle.png lacks fine line work (detail 0.0095, want >= 0.02)
+FAIL: bottle.png lacks the moiré interference motif (correlation -0.006, want >= 0.06)
+Unit tests FAILED (4)
+```
+
+Exit status `1`, so `make precommit` and CI both abort.

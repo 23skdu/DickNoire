@@ -45,6 +45,21 @@ uncover conspiracies, interrogate suspects, and piece together clues.
 - **Characters:** Stylized silhouettes, exaggerated features, minimal animation
   cycles emphasizing mood.
 
+**Enforcement.** The palette, contrast and moiré rules are machine-checked as
+gate **G5** (`tests/ArtStyle.gd`, run from `_test_art_style()` in
+`tests/UnitTests.gd`): every PNG under `assets/sprites/**` must be greyscale,
+carry luminance std. dev. ≥ 0.25 with hot highlights and crushed blacks, show
+fine line work, and correlate ≥ 0.06 with the reference interference grating.
+Sprites are re-graded with `tools/apply_art_style.gd`; `tools/art_report.gd`
+prints the numbers. Full metric definitions and thresholds are in
+`docs/gates.md` §5.
+
+The **accent color per case** is authored — every `resources/cases/case_*.tres`
+carries `accent_color` — but is **not yet applied at runtime**: the noir
+post-process (`shaders/noir_screen.gdshader`) is pure greyscale and has no
+accent uniform, and nothing reads `CaseData.accent_color`. This is tracked as
+the R6 remainder in `docs/roadmap.md`.
+
 ## Main Menu
 
 - Black and white crime-scene backdrop.
