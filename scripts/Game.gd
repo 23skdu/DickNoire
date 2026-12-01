@@ -359,7 +359,7 @@ func _refresh_accusation() -> void:
 		return
 	for s in case.suspects:
 		var btn := Button.new()
-		btn.text = "Accuse %s" % s.name
+		btn.text = tr("ui.accuse").format({"name": s.name})
 		var suspect_name := str(s.name)
 		btn.pressed.connect(func(): _on_accuse(suspect_name))
 		suspect_box.add_child(btn)

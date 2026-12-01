@@ -87,7 +87,7 @@ func start_chapter(n: int) -> void:
 	# Broken alibis belong to the previous case's suspects.
 	broken_alibis.clear()
 	_load_case(n)
-	get_tree().change_scene_to_file("res://scenes/Game.tscn")
+	GameManager.goto_scene("res://scenes/Game.tscn")
 
 func _load_case(n: int) -> void:
 	var path := "res://resources/cases/case_%d.tres" % n

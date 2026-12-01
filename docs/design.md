@@ -55,10 +55,11 @@ prints the numbers. Full metric definitions and thresholds are in
 `docs/gates.md` §5.
 
 The **accent color per case** is authored — every `resources/cases/case_*.tres`
-carries `accent_color` — but is **not yet applied at runtime**: the noir
-post-process (`shaders/noir_screen.gdshader`) is pure greyscale and has no
-accent uniform, and nothing reads `CaseData.accent_color`. This is tracked as
-the R6 remainder in `docs/roadmap.md`.
+carries `accent_color` — and is now applied at runtime: `shaders/noir_screen.gdshader`
+exposes an `accent_color` uniform (default crimson) and tints hot highlights
+toward it, and `Game._ready` pushes `CaseData.accent_color` into the shader
+material for the active case. Verified by `_test_game_scene` (case 1 accent
+`Color(0.85, 0.12, 0.12)`).
 
 ## Main Menu
 

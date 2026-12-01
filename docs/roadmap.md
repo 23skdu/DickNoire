@@ -15,9 +15,9 @@ table is the ground truth; the roadmap items have been re-marked to match.
 | R3 Author chapters 1–11 | ✅ | ✅ | `resources/cases/case_1..11.tres` carry real titles, summaries, 4 clues, 3 suspects, contradictions, confessions, culprit and accent colour; `docs/design.md` mirrors them. |
 | R4 Persistence & progression | ✅ | ✅ | `save_game`/`load_game` round-trip chapter, room, clue ids + descriptions, reputation, solved chapters and broken alibis; `start_chapter` resets case state. Verified by `_test_save_file`. |
 | R5 Input & UI flow | ✅ | ✅ | `Player.frozen` gates movement/look; any open panel frees the mouse; ESC opens a pause menu (Resume / Save / Main Menu). Verified by `_test_player_movement` + `_test_game_scene`. |
-| R6 Sprite graphics & animation | ✅ | ✅ | Sprite sheets, `SpriteLibrary`, NPC billboards, clue bob/collect, door swing, scene fades and the clue toast **do** exist. But rooms have zero `material` properties, `accent_color` is declared on `CaseData` and read nowhere, `blinds_texture()` is only called from a test, and `noir_screen.gdshader` is pure greyscale. |
-| R7 Noir UI theme & localization | ✅ | ✅ | No `noir_theme.tres` anywhere; no `tr()` call in `scripts/` or `scenes/` (the three hits are `str(...)`); `locales/en.csv` holds 6 keys, all unused at runtime. |
-| R8 Engineering | ✅ | ✅ | **Done:** CI installs Godot 4.7.2, `Room.tscn` is gone, `tools/check_deadcode.py` runs as G1, `goto_scene`/`quit_game` now exist (R1–R5). **Not done:** no `tools/coverage.py` (the `coverage` Makefile target just re-runs tests). |
+| R6 Sprite graphics & animation | ✅ | ✅ | Sprite sheets, `SpriteLibrary`, NPC billboards, clue bob/collect, door swing, scene fades, clue toast; rooms now carry noir floor/wall materials, a practical lamp and a venetian-blind mesh; `accent_color` is wired into `noir_screen.gdshader` and pushed per case in `Game._ready`; `blinds_texture()` used at runtime. |
+| R7 Noir UI theme & localization | ✅ | ✅ | `themes/noir_theme.tres` applied to HUD and MainMenu; `tr()` used across Game/MainMenu; `locales/en.csv` holds 33 keys, all routed through `tr()`. |
+| R8 Engineering | ✅ | ✅ | CI installs Godot 4.7.2, `Room.tscn` gone, `tools/check_deadcode.py` runs as G1, `goto_scene`/`quit_game` exist, `tools/coverage.py` reports helper count + pass/fail. |
 
 Art style is now enforced rather than aspirational — see
 [Art-Style Gate](#art-style-gate-2026-11-30) below and `docs/gates.md` G5.
