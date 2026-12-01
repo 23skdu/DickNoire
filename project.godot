@@ -18,6 +18,7 @@ config/name="Dick Noire"
 run/main_scene="res://scenes/MainMenu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://favicon.ico"
+config/version="1.0.0"
 
 [autoload]
 
