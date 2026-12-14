@@ -1,5 +1,8 @@
 # Dick Noire — Roadmap
 
+This project is released under the [Unlicense](https://unlicense.org).
+
+
 ## Status Verification (2026-11-30)
 
 The roadmap below originally marked R1–R8 all ✅. A line-by-line re-read of the
