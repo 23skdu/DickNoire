@@ -134,6 +134,62 @@ is one commit and must keep `make precommit` green.
 | S10 Hardening & release | ✅ done | Honest coverage proxy (104 fns: 60 tested/14 engine/30 indirect/0 unref), CI on push/PR, publish workflow tests before export, `make deploy-web`, docs/.gitignore/version 1.1.0 |
 | Deploy (web) | ✅ done | Publish Web Build run 53062406910 (tests + export + Pages deploy); live pck verified containing S6 audio; https://23skdu.github.io/DickNoire/ |
 
+## Remaining Items Resolution (S11–S17)
+
+Everything still open after S10: the ⏳ items under *Next Up* (per-case save
+slots, voice-over narration), the three *Stretch Goals* (co-op detectives,
+branching cases, mod support), the stale ❌ under R6 (door swing claimed but
+never built; the room-dressing half of that bullet has since shipped), and
+the moiré "hidden text" extension. Each step below is one commit and keeps
+`make precommit` green.
+
+#### S11 — Per-case save slots
+- `save_game` also autosaves `user://slots/slot_<chapter>.cfg`;
+  `has_slot`/`load_slot`/`delete_slot` on GameManager (shared `_save_to` /
+  `_load_from` with the Continue save).
+- Main menu gets a "Load save: Chapter N" button per chapter that has a slot.
+
+#### S12 — Branching case outcomes
+- A correct accusation branches on investigation path: culprit broken by
+  evidence → **confessed** ending (+15 reputation); culprit convicted
+  unbroken → **convicted** ending (+10). Outcome per chapter persisted in
+  the save (`case_outcomes`) and shown on the chapter button.
+
+#### S13 — R6 remainder: door swing & hidden-text reveal
+- Doors swing on their hinge before travelling (deferred via a swing timer).
+- Hidden clues reveal their text on alignment: toast shows the description,
+  deduction board masks unfound hidden clues as "???".
+
+#### S14 — Mod support (`user://cases`)
+- `GameManager.mod_cases()` scans `user://cases/*.tres`; menu lists them
+  `[MOD]` after built-ins; `_load_case` falls back to mods by chapter so
+  mod saves round-trip. Invalid resources are skipped.
+
+#### S15 — Co-op detectives (local 2P)
+- Optional Player 2 (arrows + KP keys, or gamepad device 1) joins in-scene on
+  first P2 input; shares panels/clues/dialogue freeze rules with Player 1.
+
+#### S16 — Voice-over narration
+- `tools/generate_vo.py` (espeak-ng) renders Chapter N intro narration +
+  the Ch. 11 ending line to `assets/audio/vo/`; played from the briefing
+  panel (and on the final accusation), stopped on dismiss.
+
+#### S17 — Reconciliation & release
+- Mark every item above ✅ with evidence, fix stale verification numbers,
+  resolve design.md *Open Questions*, bump to 1.2.0, redeploy web, record run.
+
+### Progress log (S11–S17)
+
+| Step | Status | Commit |
+|------|--------|--------|
+| S11 Per-case save slots | ⏳ planned | — |
+| S12 Branching outcomes | ⏳ planned | — |
+| S13 Door swing & hidden text | ⏳ planned | — |
+| S14 Mod support | ⏳ planned | — |
+| S15 Co-op detectives | ⏳ planned | — |
+| S16 Voice-over narration | ⏳ planned | — |
+| S17 Reconciliation & deploy | ⏳ planned | — |
+
 ## Gap Analysis (2026-11 deep code review)
 
 A full read of every script, scene, resource and test (Godot 4.7.2) against
