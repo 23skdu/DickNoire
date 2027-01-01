@@ -86,6 +86,16 @@ func _ready() -> void:
 				if GameManager.load_slot(chapter):
 					GameManager.goto_scene("res://scenes/Game.tscn"))
 			vbox.add_child(load_btn)
+	# Mod cases (S14): extra CaseData from user://cases, always unlocked,
+	# listed after the built-in chapters and marked [MOD].
+	for entry in GameManager.mod_cases():
+		var mod_btn := Button.new()
+		mod_btn.text = tr("ui.mod_prefix") + tr("ui.chapter_button").format({
+			"chapter": int(entry["chapter"]), "title": str(entry["title"])})
+		mod_btn.custom_minimum_size = Vector2(280, 40)
+		var mod_path := str(entry["path"])
+		mod_btn.pressed.connect(func(): GameManager.start_mod_case(mod_path))
+		vbox.add_child(mod_btn)
 	if GameManager.has_save():
 		reputation_label.text = tr("ui.menu_progress").format({
 			"solved": solved_saved.size(), "total": cases.size(),

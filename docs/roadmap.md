@@ -185,7 +185,7 @@ the moiré "hidden text" extension. Each step below is one commit and keeps
 | S11 Per-case save slots | ✅ done | Autoslot `user://slots/slot_<n>.cfg` per chapter + `has/load/delete_slot`, menu "Load save" buttons; save/menu tests |
 | S12 Branching outcomes | ✅ done | Confessed (+15) vs convicted (+10) endings by alibi state; `case_outcomes` persisted + menu suffix; branch/save/menu tests |
 | S13 Door swing & hidden text | ✅ done | Hinge door swing with deferred travel; hidden-clue text reveal on toast + "???" deduction masking; door/alignment/deduction tests (R6 ❌ bullet resolved) |
-| S14 Mod support | ⏳ planned | — |
+| S14 Mod support | ✅ done | `mod_case_paths`/`mod_cases`/`start_mod_case`, `_load_case` mod fallback, `[MOD]` menu entries (always unlocked); discovery/load/menu tests with a temp mod case |
 | S15 Co-op detectives | ⏳ planned | — |
 | S16 Voice-over narration | ⏳ planned | — |
 | S17 Reconciliation & deploy | ⏳ planned | — |

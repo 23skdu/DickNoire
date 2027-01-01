@@ -22,7 +22,7 @@ const PAD_AXIS_ACTIONS: Array[String] = [
 const PAD_BUTTON_ACTIONS: Array[String] = [
 	"interact", "inventory", "deduction", "accusation", "pause",
 ]
-const EXPECTED_TRANSLATIONS: int = 60
+const EXPECTED_TRANSLATIONS: int = 61
 ## Floor on the number of sprite assets the art-style gate covers.
 const EXPECTED_ART_ASSETS: int = 20
 const ArtStyle := preload("res://tests/ArtStyle.gd")
@@ -336,6 +336,30 @@ func _test_case_data(gm) -> void:
 	gm._load_case(99)
 	_check(gm.current_case == null, "_load_case should clear current_case for an unknown chapter")
 	gm._load_case(1)
+
+	# mod support (S14): a CaseData saved under user://cases is discovered,
+	# validated, and loadable by chapter (so mod saves round-trip)
+	var mod_res = load("res://resources/cases/case_1.tres").duplicate()
+	mod_res.chapter = 42
+	mod_res.title = "Mod Test Case"
+	DirAccess.make_dir_recursive_absolute("user://cases")
+	_check(ResourceSaver.save(mod_res, "user://cases/zz_unit_mod.tres") == OK,
+		"test mod case should save under user://cases")
+	_check(gm.mod_case_paths().has("user://cases/zz_unit_mod.tres"), "mod_case_paths should find the mod")
+	var mod_found := false
+	for entry in gm.mod_cases():
+		if int(entry["chapter"]) == 42 and str(entry["title"]) == "Mod Test Case":
+			mod_found = true
+	_check(mod_found, "mod_cases should validate and list the mod case")
+	gm._load_case(42)
+	_check(gm.current_case != null and str(gm.current_case.get("title")) == "Mod Test Case"
+		and gm.current_case_is_mod, "_load_case(42) should fall back to the mod")
+	gm._load_case(1)
+	_check(not gm.current_case_is_mod, "built-in case should clear the mod flag")
+	var mod_dir = DirAccess.open("user://cases")
+	if mod_dir != null and mod_dir.file_exists("zz_unit_mod.tres"):
+		mod_dir.remove("zz_unit_mod.tres")
+	_check(not gm.mod_case_paths().has("user://cases/zz_unit_mod.tres"), "mod cleanup failed")
 
 	# CaseData, ClueData, SuspectData defaults
 	var cd = CaseData.new()
@@ -1087,6 +1111,12 @@ func _test_main_menu(gm) -> void:
 	gm.reputation = 25
 	gm.current_chapter = 1
 	gm.save_game()
+	# a mod case for the menu to discover (S14), removed again below
+	var menu_mod = load("res://resources/cases/case_1.tres").duplicate()
+	menu_mod.chapter = 42
+	menu_mod.title = "Mod Menu Case"
+	DirAccess.make_dir_recursive_absolute("user://cases")
+	ResourceSaver.save(menu_mod, "user://cases/zz_menu_mod.tres")
 	var menu = load("res://scenes/MainMenu.tscn").instantiate()
 	add_child(menu)
 	_check(menu.title.text == "DICK NOIRE", "menu title wrong: " + menu.title.text)
@@ -1114,6 +1144,10 @@ func _test_main_menu(gm) -> void:
 		"solved chapter should show its branch (S12): " + str(labels))
 	_check(labels.has("Load save: Chapter 1"), "per-case slot button missing for chapter 1 (S11): " + str(labels))
 	_check(not labels.has("Load save: Chapter 2"), "slot button should not appear without a slot")
+	_check(labels.has("[MOD] Chapter 42: Mod Menu Case"), "mod chapter button missing (S14): " + str(labels))
+	for c in menu.vbox.get_children():
+		if String(c.text).begins_with("[MOD]"):
+			_check(not c.disabled, "mod chapters should never be locked")
 	_check(labels.has("Chapter 3: Dead Man's Ledger (locked)"), "chapter past frontier should be locked: " + str(labels))
 	_check(menu.reputation_label.visible
 		and menu.reputation_label.text == "Solved 1/11 · Reputation: 25",
@@ -1179,6 +1213,9 @@ func _test_main_menu(gm) -> void:
 
 	menu._on_volume_changed(1.0)
 	menu.free()
+	var menu_mod_dir = DirAccess.open("user://cases")
+	if menu_mod_dir != null and menu_mod_dir.file_exists("zz_menu_mod.tres"):
+		menu_mod_dir.remove("zz_menu_mod.tres")
 	gm.solved_chapters.clear()
 	gm.reputation = 0
 	gm.save_game()

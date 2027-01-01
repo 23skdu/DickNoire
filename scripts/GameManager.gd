@@ -6,6 +6,10 @@ var clues: Array[Dictionary] = []
 var pending_spawn: String = "DefaultSpawn"
 var pending_room: String = "office"
 var current_case: Resource = null
+## True when the active case came from user://cases (mod support, S14):
+## mod progress autosaves to the Continue slot but never to a per-case slot,
+## whose numbering belongs to the built-in chapters.
+var current_case_is_mod: bool = false
 ## Set by start_chapter so Game shows the case briefing (title + summary)
 ## before play begins; Continue does not re-show it (S2).
 var briefing_pending := false
@@ -137,8 +141,62 @@ func _load_case(n: int) -> void:
 	var path := "res://resources/cases/case_%d.tres" % n
 	if ResourceLoader.exists(path):
 		current_case = load(path)
-	else:
-		current_case = null
+		current_case_is_mod = false
+		return
+	# Mod fallback (S14): a saved mod chapter reloads from user://cases.
+	for entry in mod_cases():
+		if int(entry["chapter"]) == n:
+			current_case = load(str(entry["path"]))
+			current_case_is_mod = true
+			return
+	current_case = null
+	current_case_is_mod = false
+
+
+# --- mod support (S14): extra CaseData resources under user://cases ---------
+
+func mod_case_paths() -> Array[String]:
+	var out: Array[String] = []
+	var dir := DirAccess.open("user://cases")
+	if dir == null:
+		return out
+	dir.list_dir_begin()
+	var file_name := dir.get_next()
+	while file_name != "":
+		if not dir.current_is_dir() and file_name.ends_with(".tres"):
+			out.append("user://cases/" + file_name)
+		file_name = dir.get_next()
+	dir.list_dir_end()
+	out.sort()
+	return out
+
+
+## Validated mod cases as {path, chapter, title} dicts. Anything that loads
+## but is not a well-formed CaseData is skipped rather than crashing the menu.
+func mod_cases() -> Array:
+	var out := []
+	for path in mod_case_paths():
+		var res = load(path)
+		if res is CaseData and int(res.get("chapter")) > 0 and str(res.get("title")) != "":
+			out.append({"path": path, "chapter": int(res.get("chapter")), "title": str(res.get("title"))})
+	return out
+
+
+func start_mod_case(path: String) -> void:
+	var res = load(path)
+	if not (res is CaseData):
+		return
+	current_case = res
+	current_case_is_mod = true
+	current_chapter = int(res.get("chapter"))
+	current_room = "office"
+	pending_room = "office"
+	pending_spawn = "DefaultSpawn"
+	clues.clear()
+	broken_alibis.clear()
+	wrong_accusations.clear()
+	briefing_pending = true
+	goto_scene("res://scenes/Game.tscn")
 
 func collect_clue(id: String, description: String = "") -> void:
 	if not has_clue(id):
@@ -324,7 +382,7 @@ func _save_to(path: String) -> void:
 ## without replaying it just because a later chapter was started.
 func save_game() -> void:
 	_save_to("user://save.cfg")
-	if current_chapter > 0:
+	if current_chapter > 0 and not current_case_is_mod:
 		DirAccess.make_dir_recursive_absolute("user://slots")
 		_save_to(slot_path(current_chapter))
 
