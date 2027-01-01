@@ -5,6 +5,7 @@ const SpriteLibraryScript := preload("res://scripts/SpriteLibrary.gd")
 @onready var hud_label: Label = $HUD/Label
 @onready var prompt_label: Label = $HUD/Prompt
 @onready var player: CharacterBody3D = $Player
+@onready var player2: CharacterBody3D = $Player2
 @onready var inventory_panel: PanelContainer = $HUD/Inventory
 @onready var inventory_vbox: VBoxContainer = $HUD/Inventory/VBox
 @onready var dialogue_panel: PanelContainer = $HUD/Dialogue
@@ -107,6 +108,8 @@ func _ready() -> void:
 		sp = get_node_or_null("Spawns/" + GameManager.pending_spawn)
 	if sp != null:
 		player.global_position = sp.global_position
+	# Co-op partner spawns beside Player 1, inactive until their first input (S15).
+	player2.global_position = player.global_position + Vector3(1.2, 0, 0.8)
 	GameManager.pending_spawn = "DefaultSpawn"
 	GameManager.pending_room = GameManager.current_room
 	# Only the active case's evidence and suspects exist in this room (R2).
@@ -259,6 +262,7 @@ func _sync_input() -> void:
 	var open := _any_panel_open()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 	player.frozen = open
+	player2.frozen = open
 
 
 func toggle_pause() -> void:
@@ -298,6 +302,8 @@ func _stop_all_audio() -> void:
 ## clue collects through its normal interact path.
 func _advance_alignment(delta: float) -> void:
 	var target = player.current_interactable
+	if target == null and player2.active:
+		target = player2.current_interactable
 	var aimed_hidden: bool = target != null and "hidden" in target and bool(target.get("hidden")) and not _any_panel_open()
 	if not aimed_hidden:
 		if aligning_clue != null and is_instance_valid(aligning_clue):
@@ -312,6 +318,28 @@ func _advance_alignment(delta: float) -> void:
 		var clue = aligning_clue
 		aligning_clue = null
 		clue.interact(player)
+
+
+## Co-op partner auto-join (S15): the first partner movement input (arrows or
+## a deflected gamepad-1 stick/button) brings the second detective in.
+func _check_coop_join() -> void:
+	if player2.active:
+		return
+	for a in ["p2_move_forward", "p2_move_back", "p2_move_left", "p2_move_right"]:
+		if Input.is_action_just_pressed(a):
+			player2.join_coop()
+			toast_label.text = tr("ui.partner_joined")
+			toast_panel.visible = true
+			toast_timer = TOAST_SECONDS
+			return
+	if Input.get_connected_joypads().has(1) and (
+			absf(Input.get_joy_axis(1, JOY_AXIS_LEFT_X)) > 0.5
+			or absf(Input.get_joy_axis(1, JOY_AXIS_LEFT_Y)) > 0.5
+			or Input.is_joy_button_pressed(1, JOY_BUTTON_A)):
+		player2.join_coop()
+		toast_label.text = tr("ui.partner_joined")
+		toast_panel.visible = true
+		toast_timer = TOAST_SECONDS
 
 
 func _hud_text() -> String:
@@ -336,12 +364,15 @@ func _process(delta: float) -> void:
 			toast_panel.visible = false
 	_advance_pressure(delta)
 	_advance_alignment(delta)
+	_check_coop_join()
 	hud_label.text = _hud_text()
 	if aligning_clue != null and is_instance_valid(aligning_clue) and not _any_panel_open():
 		prompt_label.text = tr("ui.moire_aligning").format({"percent": int(aligning_clue.alignment * 100.0)})
 		prompt_label.visible = true
-	elif player.current_interactable != null and not _any_panel_open():
-		var it = player.current_interactable
+	elif not _any_panel_open() and (player.current_interactable != null
+			or (player2.active and player2.current_interactable != null)):
+		# Partner prompt fallback (S15) when Player 1 is aiming at nothing.
+		var it = player.current_interactable if player.current_interactable != null else player2.current_interactable
 		prompt_label.text = it.get_prompt() if it.has_method("get_prompt") else "Interact"
 		prompt_label.visible = true
 	else:

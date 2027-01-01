@@ -72,6 +72,14 @@ func _setup_input() -> void:
 		"deduction": KEY_TAB,
 		"accusation": KEY_F,
 		"pause": KEY_ESCAPE,
+		# Co-op partner (S15): arrows + KP keys (gamepad 1 is polled directly).
+		"p2_move_forward": KEY_UP,
+		"p2_move_back": KEY_DOWN,
+		"p2_move_left": KEY_LEFT,
+		"p2_move_right": KEY_RIGHT,
+		"p2_interact": KEY_KP_ENTER,
+		"p2_turn_left": KEY_KP_4,
+		"p2_turn_right": KEY_KP_6,
 	}
 	for action in bindings:
 		if not InputMap.has_action(action):

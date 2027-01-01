@@ -22,7 +22,11 @@ const PAD_AXIS_ACTIONS: Array[String] = [
 const PAD_BUTTON_ACTIONS: Array[String] = [
 	"interact", "inventory", "deduction", "accusation", "pause",
 ]
-const EXPECTED_TRANSLATIONS: int = 61
+const P2_ACTIONS: Array[String] = [
+	"p2_move_forward", "p2_move_back", "p2_move_left", "p2_move_right",
+	"p2_interact", "p2_turn_left", "p2_turn_right",
+]
+const EXPECTED_TRANSLATIONS: int = 62
 ## Floor on the number of sprite assets the art-style gate covers.
 const EXPECTED_ART_ASSETS: int = 20
 const ArtStyle := preload("res://tests/ArtStyle.gd")
@@ -158,6 +162,16 @@ func _test_input_bindings(gm) -> void:
 			if e is InputEventJoypadButton:
 				has_button = true
 		_check(has_button, "no gamepad button binding for action: " + a)
+
+	# co-op partner actions (S15): keyboard-bound, no pad bindings (polled)
+	for a in P2_ACTIONS:
+		_check(InputMap.has_action(a), "co-op input action missing: " + a)
+		if InputMap.has_action(a):
+			var has_key := false
+			for e in InputMap.action_get_events(a):
+				if e is InputEventKey:
+					has_key = true
+			_check(has_key, "no keyboard binding for co-op action: " + a)
 
 	# Re-running setup must be idempotent - no duplicated events.
 	var before := {}
@@ -1367,6 +1381,28 @@ func _test_player_movement(gm) -> void:
 	# cannot observe -- see the note in _test_game_scene)
 	game.close_pause()
 	_check(not player.frozen, "resuming should unfreeze the player")
+
+	# --- co-op partner (S15) -----------------------------------------------------
+	var player2 = game.player2
+	_check(player2 != null and not player2.active and not player2.visible,
+		"partner should start inactive and hidden")
+	_check(player2.get_node_or_null("PartnerSprite") != null,
+		"partner should have a visible detective sprite")
+	var p2_start_z: float = player2.global_position.z
+	Input.action_press("p2_move_forward")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_check(player2.active and player2.visible, "first partner input should join the partner")
+	_check(player2.global_position.z < p2_start_z - 0.05,
+		"partner should walk forward on arrow keys (z %s -> %s)" % [p2_start_z, player2.global_position.z])
+	Input.action_release("p2_move_forward")
+	game.inventory_panel.visible = true
+	game._process(0.0)
+	_check(player2.frozen, "open panels should freeze the partner too")
+	game.inventory_panel.visible = false
+	game._process(0.0)
+	_check(not player2.frozen, "closing panels should unfreeze the partner")
 
 	_stop_audio(game)
 	game.free()
