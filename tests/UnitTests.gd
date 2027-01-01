@@ -22,7 +22,7 @@ const PAD_AXIS_ACTIONS: Array[String] = [
 const PAD_BUTTON_ACTIONS: Array[String] = [
 	"interact", "inventory", "deduction", "accusation", "pause",
 ]
-const EXPECTED_TRANSLATIONS: int = 58
+const EXPECTED_TRANSLATIONS: int = 60
 ## Floor on the number of sprite assets the art-style gate covers.
 const EXPECTED_ART_ASSETS: int = 20
 const ArtStyle := preload("res://tests/ArtStyle.gd")
@@ -445,7 +445,24 @@ func _test_interactables(gm) -> void:
 	door.interact(null)
 	_check(gm.pending_room == pending_room and gm.pending_spawn == pending_spawn,
 		"a door without a target changed the current room")
+
+	# door swing (S13): interact starts the hinge swing, travel is deferred
+	door.target_room = "docks"
+	door.auto_travel = false
+	door.interact(null)
+	_check(door.swinging and gm.pending_room == "docks" and gm.current_room == "docks",
+		"door interact should start swinging toward its target room")
+	door._process(0.225)
+	_check(door.pivot.rotation.y < 0.0 and door.swing_progress() > 0.4,
+		"door should be mid-swing (rot %s)" % door.pivot.rotation.y)
+	door._process(0.3)
+	_check(is_equal_approx(door.swing_progress(), 1.0)
+		and is_equal_approx(door.pivot.rotation.y, door.SWING_ANGLE),
+		"door swing should complete at SWING_ANGLE (rot %s)" % door.pivot.rotation.y)
+	_check(not door.travelled, "auto_travel=false door must not change scene")
 	door.free()
+	gm.current_room = "office"
+	gm.pending_room = "office"
 
 
 func _test_npc_dialogue() -> void:
@@ -732,6 +749,9 @@ func _test_game_scene(gm) -> void:
 	item = _live_child(game.deduction_clues, 0)
 	_check(item != null and item.text == "[X] Cigarette Case",
 		"collected case clue not marked found: %s" % (item.text if item != null else "<null>"))
+	var hidden_item = _live_child(game.deduction_clues, 1)
+	_check(hidden_item != null and hidden_item.text == "[ ] ???",
+		"unfound hidden clue should be masked on the board (S13): %s" % (hidden_item.text if hidden_item != null else "<null>"))
 	summary = _live_child(game.deduction_clues, 3)
 	_check(summary != null and summary.text == "Found 1 of 3",
 		"deduction summary wrong: %s" % (summary.text if summary != null else "<null>"))
@@ -825,6 +845,7 @@ func _test_game_scene(gm) -> void:
 	var hclue2 = load("res://scenes/Clue.tscn").instantiate()
 	hclue2.clue_id = "moire_align_clue"
 	hclue2.title = "Hidden Negative"
+	hclue2.description = "Vera at the vault door, 11:58 PM."
 	hclue2.hidden = true
 	game.add_child(hclue2)
 	game.player.current_interactable = hclue2
@@ -840,6 +861,8 @@ func _test_game_scene(gm) -> void:
 	game.player.current_interactable = hclue2
 	game._process(1.5)
 	_check(gm.has_clue("moire_align_clue"), "full alignment should collect the hidden clue")
+	_check(game.toast_label.text == "Clue found: Hidden Negative\nHidden text: Vera at the vault door, 11:58 PM.",
+		"hidden-text reveal wrong: " + game.toast_label.text)
 	game.player.current_interactable = null
 
 	# --- dialogue -----------------------------------------------------------

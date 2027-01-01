@@ -382,8 +382,12 @@ func play_stinger() -> void:
 
 ## Clue-found toast (S3): the pickup was previously only a sound, so the
 ## player had to open the inventory to learn what they had taken.
-func notify_clue_collected(title: String) -> void:
+func notify_clue_collected(title: String, description: String = "") -> void:
 	toast_label.text = tr("ui.clue_found").format({"title": title})
+	if description != "":
+		# Moiré hidden-text reveal (S13): the text only becomes readable once
+		# the interference pattern has been aligned.
+		toast_label.text += "\n" + tr("ui.hidden_text_revealed").format({"desc": description})
 	toast_panel.visible = true
 	toast_timer = TOAST_SECONDS
 	play_clue()
@@ -626,6 +630,9 @@ func _refresh_deduction() -> void:
 			var have := GameManager.has_clue(id)
 			var cd = case.get_clue(id)
 			var title := str(cd.get("title")) if cd != null else str(id)
+			if cd != null and bool(cd.get("hidden")) and not have:
+				# Unfound moiré-hidden clues stay masked on the board (S13).
+				title = tr("ui.hidden_clue")
 			var lbl := Label.new()
 			lbl.text = "%s %s" % ["[X]" if have else "[ ]", title]
 			deduction_clues.add_child(lbl)
