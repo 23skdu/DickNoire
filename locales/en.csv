@@ -54,3 +54,6 @@ ui.case_closed_ending,"Every case was a thread. Tonight, Dick Noire pulls them a
 ui.mouse_sensitivity,Mouse Sensitivity
 ui.fullscreen,Fullscreen
 ui.load_slot,"Load save: Chapter {chapter}"
+ui.correct_confessed,"Correct! {name} confessed. Reputation +15."
+ui.branch_confessed," (confessed)"
+ui.branch_convicted," (convicted)"

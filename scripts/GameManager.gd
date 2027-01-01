@@ -20,6 +20,10 @@ var broken_alibis: Array[String] = []
 ## (S9): the reputation hit applies once per suspect, so spam-clicking an
 ## accusation button cannot drain reputation without limit.
 var wrong_accusations: Array[String] = []
+## Branching case outcomes (S12): chapter -> "confessed" (culprit broken by
+## evidence before accusation) or "convicted" (convicted unbroken). Persisted
+## so the main menu can show how each case ended.
+var case_outcomes: Dictionary = {}
 ## Settings (S9), persisted in user://settings.cfg alongside the volume.
 var mouse_sensitivity: float = 1.0
 var fullscreen: bool = false
@@ -228,6 +232,27 @@ func has_wrong_accusation(chapter: int, suspect: String) -> bool:
 	return wrong_accusations.has(_wrong_key(chapter, suspect))
 
 
+func record_case_outcome(chapter: int, branch: String) -> void:
+	case_outcomes[chapter] = branch
+
+
+func case_outcome(chapter: int) -> String:
+	return str(case_outcomes.get(chapter, ""))
+
+
+## Saved outcomes peek for the main menu (S12), like saved_solved_chapters.
+func saved_case_outcomes() -> Dictionary:
+	var out: Dictionary = {}
+	var cfg := _peek_cfg()
+	if cfg == null:
+		return out
+	var saved = cfg.get_value("game", "case_outcomes", {})
+	if saved is Dictionary:
+		for k in saved:
+			out[int(k)] = str(saved[k])
+	return out
+
+
 # --- settings (S9) -------------------------------------------------------------
 
 func load_settings() -> void:
@@ -290,6 +315,7 @@ func _save_to(path: String) -> void:
 	cfg.set_value("game", "solved_chapters", solved_chapters.duplicate())
 	cfg.set_value("game", "broken_alibis", broken_alibis.duplicate())
 	cfg.set_value("game", "wrong_accusations", wrong_accusations.duplicate())
+	cfg.set_value("game", "case_outcomes", case_outcomes.duplicate())
 	cfg.save(path)
 
 
@@ -351,6 +377,11 @@ func _load_from(path: String) -> bool:
 	wrong_accusations.clear()
 	for s in cfg.get_value("game", "wrong_accusations", []):
 		wrong_accusations.append(str(s))
+	case_outcomes.clear()
+	var saved_outcomes = cfg.get_value("game", "case_outcomes", {})
+	if saved_outcomes is Dictionary:
+		for k in saved_outcomes:
+			case_outcomes[int(k)] = str(saved_outcomes[k])
 	_load_case(current_chapter)
 	return true
 

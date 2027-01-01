@@ -53,6 +53,7 @@ func _ready() -> void:
 		dir.list_dir_end()
 	cases.sort_custom(func(a, b): return int(a["chapter"]) < int(b["chapter"]))
 	var solved_saved := GameManager.saved_solved_chapters()
+	var outcomes_saved := GameManager.saved_case_outcomes()
 	var frontier := 1
 	for ch in solved_saved:
 		frontier = maxi(frontier, ch + 1)
@@ -63,6 +64,12 @@ func _ready() -> void:
 		btn.text = tr("ui.chapter_button").format({"chapter": ch, "title": str(entry["title"])})
 		if solved_saved.has(ch):
 			btn.text += tr("ui.solved_suffix")
+			# Branching ending the player earned in this case (S12).
+			var outcome := str(outcomes_saved.get(ch, ""))
+			if outcome == "confessed":
+				btn.text += tr("ui.branch_confessed")
+			elif outcome == "convicted":
+				btn.text += tr("ui.branch_convicted")
 		elif ch > frontier:
 			btn.text += tr("ui.locked_suffix")
 			btn.disabled = true

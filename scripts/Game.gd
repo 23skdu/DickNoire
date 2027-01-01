@@ -576,8 +576,16 @@ func _on_accuse(suspect: String) -> void:
 	if suspect == culprit and GameManager.has_all_case_clues():
 		play_stinger()
 		if GameManager.mark_chapter_solved(chapter):
-			GameManager.reputation += 10
-			accusation_outcome.text = tr("ui.correct_accusation").format({"name": culprit})
+			# Branching outcome (S12): breaking the culprit's alibi first earns
+			# the confession ending (+15); convicting them silent pays +10.
+			if GameManager.has_broken_alibi(culprit):
+				GameManager.record_case_outcome(chapter, "confessed")
+				GameManager.reputation += 15
+				accusation_outcome.text = tr("ui.correct_confessed").format({"name": culprit})
+			else:
+				GameManager.record_case_outcome(chapter, "convicted")
+				GameManager.reputation += 10
+				accusation_outcome.text = tr("ui.correct_accusation").format({"name": culprit})
 			if chapter == 11:
 				# Ending beat (S9): the thread through every case resolves here.
 				accusation_outcome.text += " " + tr("ui.case_closed_ending")

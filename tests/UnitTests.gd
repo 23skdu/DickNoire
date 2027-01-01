@@ -22,7 +22,7 @@ const PAD_AXIS_ACTIONS: Array[String] = [
 const PAD_BUTTON_ACTIONS: Array[String] = [
 	"interact", "inventory", "deduction", "accusation", "pause",
 ]
-const EXPECTED_TRANSLATIONS: int = 55
+const EXPECTED_TRANSLATIONS: int = 58
 ## Floor on the number of sprite assets the art-style gate covers.
 const EXPECTED_ART_ASSETS: int = 20
 const ArtStyle := preload("res://tests/ArtStyle.gd")
@@ -83,6 +83,7 @@ func _reset_manager(gm) -> void:
 	gm.solved_chapters.clear()
 	gm.broken_alibis.clear()
 	gm.wrong_accusations.clear()
+	gm.case_outcomes.clear()
 	gm.briefing_pending = false
 	gm._load_case(1)
 
@@ -209,6 +210,10 @@ func _test_clue_helpers(gm) -> void:
 	_check(not gm.record_wrong_accusation(1, "Eddie Malloy"), "repeat wrong accusation must not record again")
 	_check(gm.has_wrong_accusation(1, "Eddie Malloy") and not gm.has_wrong_accusation(2, "Eddie Malloy"),
 		"wrong accusations should be keyed by chapter")
+	# branching outcomes record per chapter (S12)
+	gm.record_case_outcome(2, "confessed")
+	_check(gm.case_outcome(2) == "confessed" and gm.case_outcome(3) == "",
+		"case_outcome wrong: '%s' / '%s'" % [gm.case_outcome(2), gm.case_outcome(3)])
 	_check(gm.has_method("goto_scene") and gm.has_method("quit_game"),
 		"scene/quit helpers missing (roadmap R8)")
 
@@ -238,6 +243,8 @@ func _test_save_file(gm) -> void:
 	gm.broken_alibis.append("Eddie Malloy")
 	gm.wrong_accusations.clear()
 	gm.wrong_accusations.append("4:Eddie Malloy")
+	gm.case_outcomes.clear()
+	gm.record_case_outcome(4, "confessed")
 	gm.save_game()
 	_check(gm.has_save(), "has_save() should be true after save_game()")
 	gm.current_chapter = 1
@@ -246,6 +253,7 @@ func _test_save_file(gm) -> void:
 	gm.solved_chapters.clear()
 	gm.broken_alibis.clear()
 	gm.wrong_accusations.clear()
+	gm.case_outcomes.clear()
 	gm.current_case = null
 	_check(gm.load_game(), "load_game() failed on an existing save")
 	_check(gm.current_chapter == 4, "chapter not restored (got %s)" % gm.current_chapter)
@@ -262,6 +270,8 @@ func _test_save_file(gm) -> void:
 	_check(gm.wrong_accusations.size() == 1 and gm.has_wrong_accusation(4, "Eddie Malloy")
 		and not gm.has_wrong_accusation(1, "Eddie Malloy"),
 		"wrong_accusations not restored: %s" % str(gm.wrong_accusations))
+	_check(gm.case_outcome(4) == "confessed" and gm.case_outcome(2) == "",
+		"case_outcomes not restored: %s" % str(gm.case_outcomes))
 	_check(gm.current_case != null and gm.current_case.get("chapter") == 4,
 		"case for the saved chapter was not loaded")
 	# peeks (S4) read the same file the menu uses, independent of live state
@@ -964,6 +974,8 @@ func _test_game_scene(gm) -> void:
 	_check(game.accusation_outcome.text.begins_with("Correct!"),
 		"outcome wrong: " + game.accusation_outcome.text)
 	_check(gm.is_chapter_solved(1), "chapter 1 should be recorded as solved")
+	_check(gm.case_outcome(1) == "convicted",
+		"unbroken culprit should take the convicted branch (S12), got '%s'" % gm.case_outcome(1))
 	# conviction pays once, so re-accusing cannot farm reputation (R1)
 	game._on_accuse("Mara Voss")
 	_check(gm.reputation == 12, "re-accusing must not pay again (got %d)" % gm.reputation)
@@ -988,6 +1000,21 @@ func _test_game_scene(gm) -> void:
 	_check(gm.is_chapter_solved(11), "chapter 11 should be recorded as solved")
 	_check(game.accusation_outcome.text.contains("case closed"),
 		"chapter 11 should show the ending line, got: " + game.accusation_outcome.text)
+	gm._load_case(1)
+	game._refresh_accusation()
+
+	# --- branching outcome: confessed branch (S12) ------------------------------
+	gm._load_case(2)
+	gm.clues.clear()
+	for cid in gm.case_clue_ids():
+		gm.collect_clue(cid, "Proof")
+	gm.break_alibi("Councilman Voss")
+	gm.reputation = 0
+	game._on_accuse("Councilman Voss")
+	_check(gm.reputation == 15, "confessed branch should pay +15 (got %d)" % gm.reputation)
+	_check(game.accusation_outcome.text == "Correct! Councilman Voss confessed. Reputation +15.",
+		"confessed outcome wrong: " + game.accusation_outcome.text)
+	_check(gm.case_outcome(2) == "confessed", "case 2 should record the confessed branch")
 	gm._load_case(1)
 	game._refresh_accusation()
 
@@ -1033,6 +1060,7 @@ func _test_main_menu(gm) -> void:
 		gm.delete_slot(i)
 	gm.solved_chapters.clear()
 	gm.solved_chapters.append(1)
+	gm.record_case_outcome(1, "convicted")
 	gm.reputation = 25
 	gm.current_chapter = 1
 	gm.save_game()
@@ -1059,7 +1087,8 @@ func _test_main_menu(gm) -> void:
 		if String(c.text).begins_with("Chapter "):
 			order.append(String(c.text).split(":")[0].replace("Chapter ", "").to_int())
 	_check(order == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "chapter buttons not sorted: %s" % str(order))
-	_check(labels.has("Chapter 1: The Cigarette Case ✓"), "solved chapter should be marked: " + str(labels))
+	_check(labels.has("Chapter 1: The Cigarette Case ✓ (convicted)"),
+		"solved chapter should show its branch (S12): " + str(labels))
 	_check(labels.has("Load save: Chapter 1"), "per-case slot button missing for chapter 1 (S11): " + str(labels))
 	_check(not labels.has("Load save: Chapter 2"), "slot button should not appear without a slot")
 	_check(labels.has("Chapter 3: Dead Man's Ledger (locked)"), "chapter past frontier should be locked: " + str(labels))
