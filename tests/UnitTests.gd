@@ -20,9 +20,9 @@ const PAD_AXIS_ACTIONS: Array[String] = [
 	"move_forward", "move_back", "move_left", "move_right",
 ]
 const PAD_BUTTON_ACTIONS: Array[String] = [
-	"interact", "inventory", "deduction", "accusation",
+	"interact", "inventory", "deduction", "accusation", "pause",
 ]
-const EXPECTED_TRANSLATIONS: int = 41
+const EXPECTED_TRANSLATIONS: int = 47
 ## Floor on the number of sprite assets the art-style gate covers.
 const EXPECTED_ART_ASSETS: int = 20
 const ArtStyle := preload("res://tests/ArtStyle.gd")
@@ -650,8 +650,9 @@ func _test_game_scene(gm) -> void:
 
 	# --- inventory + deduction board ----------------------------------------
 	game._refresh_inventory()
-	_check(_live_count(game.inventory_vbox) == 2, "inventory should list 2 clues, got %d" % _live_count(game.inventory_vbox))
-	var item = _live_child(game.inventory_vbox, 0)
+	# Title label + 2 clue rows (S5: title is a static child, skipped on refresh)
+	_check(_live_count(game.inventory_vbox) == 3, "inventory should list title + 2 clues, got %d" % _live_count(game.inventory_vbox))
+	var item = _live_child(game.inventory_vbox, 1)
 	_check(item != null and item.text == "- hud_a: Clue A",
 		"inventory item wrong: %s" % (item.text if item != null else "<null>"))
 
@@ -676,8 +677,8 @@ func _test_game_scene(gm) -> void:
 
 	gm.clues.clear()
 	game._refresh_inventory()
-	_check(_live_count(game.inventory_vbox) == 1, "empty inventory should show one placeholder")
-	item = _live_child(game.inventory_vbox, 0)
+	_check(_live_count(game.inventory_vbox) == 2, "empty inventory should show title + one placeholder")
+	item = _live_child(game.inventory_vbox, 1)
 	_check(item != null and item.text == "(no clues collected)",
 		"empty inventory placeholder wrong: %s" % (item.text if item != null else "<null>"))
 
@@ -1065,6 +1066,15 @@ func _test_player_movement(gm) -> void:
 		"camera pitch should clamp (got %s)" % player.camera.rotation.x)
 	_check(is_equal_approx(player.rotation.y, -0.24),
 		"camera yaw should follow the mouse (got %s)" % player.rotation.y)
+	# gamepad Start toggles pause through the pause action (S5)
+	var joy_pause := InputEventJoypadButton.new()
+	joy_pause.button_index = JOY_BUTTON_START
+	joy_pause.pressed = true
+	player._unhandled_input(joy_pause)
+	_check(game.pause_panel.visible, "gamepad Start should open the pause menu")
+	player._unhandled_input(joy_pause)
+	_check(not game.pause_panel.visible, "gamepad Start should toggle the pause menu closed")
+
 	var esc := InputEventKey.new()
 	esc.keycode = KEY_ESCAPE
 	esc.pressed = true

@@ -4,7 +4,7 @@ extends "res://scripts/Interactable.gd"
 @export var target_spawn: String = "DefaultSpawn"
 
 func _ready() -> void:
-	prompt_text = "Press E to enter"
+	prompt_text = tr("ui.prompt_door")
 	var mesh_instance := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(1.2, 2.2, 0.2)

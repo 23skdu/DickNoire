@@ -15,7 +15,7 @@ var _bob_phase: float = 0.0
 var _base_y: float = 0.0
 
 func _ready() -> void:
-	prompt_text = "Press E to pick up clue"
+	prompt_text = tr("ui.prompt_clue")
 	_base_y = position.y
 
 	sprite = Sprite3D.new()

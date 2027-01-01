@@ -63,6 +63,8 @@ func _setup_input() -> void:
 				_add_joy_button(action, JOY_BUTTON_X)
 			"accusation":
 				_add_joy_button(action, JOY_BUTTON_B)
+			"pause":
+				_add_joy_button(action, JOY_BUTTON_START)
 
 func _add_joy_axis(action: String, axis: JoyAxis, value: float) -> void:
 	for e in InputMap.action_get_events(action):

@@ -57,7 +57,12 @@ func _ready() -> void:
 		var _case = GameManager.current_case
 		if _case != null:
 			(_noir_mat as ShaderMaterial).set_shader_parameter("accent_color", _case.accent_color)
-	# Localise panel titles (roadmap R7).
+	# Localise panel titles and dialogue buttons (roadmap R7, S5).
+	$HUD/Inventory/VBox/Title.text = tr("ui.inventory")
+	dialogue_next.text = tr("ui.next")
+	dialogue_present.text = tr("ui.present_evidence")
+	dialogue_close.text = tr("ui.close")
+	deduction_conclude.text = tr("ui.conclude")
 	$HUD/Deduction/VBox/Title.text = tr("ui.deduction")
 	$HUD/Accusation/VBox/Title.text = tr("ui.accusation")
 	$HUD/Pause/VBox/Title.text = tr("ui.paused")
@@ -475,10 +480,12 @@ func _on_accuse(suspect: String) -> void:
 
 func _refresh_inventory() -> void:
 	for child in inventory_vbox.get_children():
+		if String(child.name) == "Title":
+			continue
 		child.queue_free()
 	for c in GameManager.clues:
 		var lbl := Label.new()
-		lbl.text = "- %s: %s" % [c.get("id", ""), c.get("description", "")]
+		lbl.text = tr("ui.inventory_item").format({"id": str(c.get("id", "")), "desc": str(c.get("description", ""))})
 		inventory_vbox.add_child(lbl)
 	if GameManager.clues.is_empty():
 		var lbl := Label.new()
@@ -501,12 +508,12 @@ func _refresh_deduction() -> void:
 			deduction_clues.add_child(lbl)
 		var progress := GameManager.case_clue_progress()
 		var summary := Label.new()
-		summary.text = "Found %d of %d" % [progress[0], progress[1]]
+		summary.text = tr("ui.deduction_progress").format({"found": progress[0], "total": progress[1]})
 		deduction_clues.add_child(summary)
 		return
 	for c in GameManager.clues:
 		var lbl := Label.new()
-		lbl.text = "• %s" % c.get("id", "")
+		lbl.text = tr("ui.deduction_item").format({"id": str(c.get("id", ""))})
 		deduction_clues.add_child(lbl)
 	if GameManager.clues.is_empty():
 		var lbl := Label.new()

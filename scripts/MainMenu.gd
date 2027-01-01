@@ -7,6 +7,7 @@ extends Control
 @onready var close_settings: Button = $SettingsPanel/VBox/CloseSettings
 @onready var fade_rect: ColorRect = $FadeRect
 @onready var reputation_label: Label = $ReputationLabel
+@onready var settings_label: Label = $SettingsPanel/VBox/Label
 
 const FADE_SECONDS := 0.6
 var fade_elapsed: float = 0.0
@@ -23,6 +24,8 @@ func _process(delta: float) -> void:
 func _ready() -> void:
 	theme = load("res://themes/noir_theme.tres")
 	title.text = tr("ui.title")
+	settings_label.text = tr("ui.master_volume")
+	close_settings.text = tr("ui.close")
 	_load_settings()
 	# case discovery, sorted by chapter number (S4): filesystem order lists
 	# case_10/case_11 before case_2, so the raw DirAccess order must not reach

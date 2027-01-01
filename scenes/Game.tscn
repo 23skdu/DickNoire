@@ -122,6 +122,9 @@ offset_bottom = 280.0
 
 [node name="VBox" type="VBoxContainer" parent="HUD/Inventory"]
 
+[node name="Title" type="Label" parent="HUD/Inventory/VBox"]
+text = "Inventory"
+
 [node name="Dialogue" type="PanelContainer" parent="HUD"]
 visible = false
 offset_left = 10.0

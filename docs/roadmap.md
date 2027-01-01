@@ -126,7 +126,7 @@ is one commit and must keep `make precommit` green.
 | S2 Case briefing & HUD | ✅ done | Briefing panel (`briefing_pending`, title+summary, click/E dismiss) + HUD title/case-progress/reputation; HUD & briefing tests |
 | S3 Feedback pass | ✅ done | Clue toast (`notify_clue_collected`), Game/MainMenu fade-ins, dialogue bust portraits; toast/fade/portrait tests |
 | S4 Main menu chapters | ✅ done | Sorted by `chapter`, solved ✓, locked past frontier (disabled), `ScrollContainer`, progress label; `saved_*` peek helpers + menu/save tests |
-| S5 Localization & pause | ⏳ planned | — |
+| S5 Localization & pause | ✅ done | All user strings via `tr()` (47 keys, none unused; dead `ui.play` removed), gamepad Start pause via `pause` action; localization/input/movement tests |
 | S6 Audio & music | ⏳ planned | — |
 | S7 Interrogation depth | ⏳ planned | — |
 | S8 Moiré alignment | ⏳ planned | — |

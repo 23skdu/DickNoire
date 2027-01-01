@@ -1,5 +1,4 @@
 keys,en
-ui.play,Play
 ui.continue,Continue
 ui.quit,Quit
 ui.settings,Settings
@@ -40,3 +39,10 @@ ui.chapter_button,"Chapter {chapter}: {title}"
 ui.solved_suffix," ✓"
 ui.locked_suffix," (locked)"
 ui.menu_progress,"Solved {solved}/{total} · Reputation: {rep}"
+ui.prompt_talk,Press E to talk
+ui.prompt_clue,Press E to pick up clue
+ui.prompt_door,Press E to enter
+ui.deduction_progress,Found {found} of {total}
+ui.inventory_item,"- {id}: {desc}"
+ui.deduction_item,"• {id}"
+ui.master_volume,Master Volume

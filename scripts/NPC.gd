@@ -14,7 +14,7 @@ var shadow: Sprite3D
 var name_label: Label3D
 
 func _ready() -> void:
-	prompt_text = "Press E to talk"
+	prompt_text = tr("ui.prompt_talk")
 
 	anim_sprite = AnimatedSprite3D.new()
 	anim_sprite.name = "AnimatedSprite3D"

@@ -26,7 +26,14 @@ func _ready() -> void:
 	camera.add_child(interact_ray)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+	# The pause *action* (ESC key or gamepad Start, S5), not a raw keycode, so
+	# gamepads can pause too. The keycode fallback covers synthesized events
+	# whose physical_keycode is unset.
+	var pause_pressed := event.is_action_pressed("pause")
+	if not pause_pressed and event is InputEventKey:
+		var k := event as InputEventKey
+		pause_pressed = k.pressed and (k.keycode == KEY_ESCAPE or k.physical_keycode == KEY_ESCAPE)
+	if pause_pressed:
 		# ESC toggles the pause menu, which owns the cursor for everything else.
 		var game = get_tree().get_first_node_in_group("game")
 		if game != null and game.has_method("toggle_pause"):
