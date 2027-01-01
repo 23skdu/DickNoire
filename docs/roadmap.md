@@ -132,7 +132,7 @@ is one commit and must keep `make precommit` green.
 | S8 Moiré alignment | ✅ done | `ClueData.hidden` (1 per case): ghosted clue revealed by 1.5 s crosshair alignment, E-gated until aligned; generator + tres data, alignment/gate tests |
 | S9 Progression & settings | ✅ done | Wrong-accusation penalty once/suspect/chapter clamped ≥0 (persisted), Ch. 11 ending line, sensitivity+fullscreen settings; accusation/save/settings/movement tests |
 | S10 Hardening & release | ✅ done | Honest coverage proxy (104 fns: 60 tested/14 engine/30 indirect/0 unref), CI on push/PR, publish workflow tests before export, `make deploy-web`, docs/.gitignore/version 1.1.0 |
-| Deploy (web) | ⏳ planned | — |
+| Deploy (web) | ✅ done | Publish Web Build run 53062406910 (tests + export + Pages deploy); live pck verified containing S6 audio; https://23skdu.github.io/DickNoire/ |
 
 ## Gap Analysis (2026-11 deep code review)
 
