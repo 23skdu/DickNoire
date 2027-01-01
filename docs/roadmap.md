@@ -10,6 +10,8 @@ code shows that several of those ticks describe **data that exists** rather than
 **behaviour that runs** — the `CaseData` resources and `SpriteLibrary` are real,
 but `Game.gd` still hard-codes Chapter 1 and the rooms are still static. The
 table is the ground truth; the roadmap items have been re-marked to match.
+*(Historical snapshot — superseded by the S1–S17 sections below, which is
+also where every item it deferred got resolved.)*
 
 | Item | Claimed | Actually | Evidence |
 |------|---------|----------|----------|
@@ -18,9 +20,9 @@ table is the ground truth; the roadmap items have been re-marked to match.
 | R3 Author chapters 1–11 | ✅ | ✅ | `resources/cases/case_1..11.tres` carry real titles, summaries, 4 clues, 3 suspects, contradictions, confessions, culprit and accent colour; `docs/design.md` mirrors them. |
 | R4 Persistence & progression | ✅ | ✅ | `save_game`/`load_game` round-trip chapter, room, clue ids + descriptions, reputation, solved chapters and broken alibis; `start_chapter` resets case state. Verified by `_test_save_file`. |
 | R5 Input & UI flow | ✅ | ✅ | `Player.frozen` gates movement/look; any open panel frees the mouse; ESC opens a pause menu (Resume / Save / Main Menu). Verified by `_test_player_movement` + `_test_game_scene`. |
-| R6 Sprite graphics & animation | ✅ | ✅ | Sprite sheets, `SpriteLibrary`, NPC billboards, clue bob/collect, door swing, scene fades, clue toast; rooms now carry noir floor/wall materials, a practical lamp and a venetian-blind mesh; `accent_color` is wired into `noir_screen.gdshader` and pushed per case in `Game._ready`; `blinds_texture()` used at runtime. |
-| R7 Noir UI theme & localization | ✅ | ✅ | `themes/noir_theme.tres` applied to HUD and MainMenu; `tr()` used across Game/MainMenu; `locales/en.csv` holds 33 keys, all routed through `tr()`. |
-| R8 Engineering | ✅ | ✅ | CI installs Godot 4.7.2, `Room.tscn` gone, `tools/check_deadcode.py` runs as G1, `goto_scene`/`quit_game` exist, `tools/coverage.py` reports helper count + pass/fail. |
+| R6 Sprite graphics & animation | ✅ | ✅ | Sprite sheets, `SpriteLibrary`, NPC billboards, clue bob/collect, door swing (S13), scene fades (S3), clue toast (S3), moiré hidden-text reveal (S13); rooms carry noir floor/wall materials, a practical lamp and a venetian-blind mesh applied at runtime; `accent_color` is wired into `noir_screen.gdshader` and pushed per case in `Game._ready`; `blinds_texture()` used at runtime. |
+| R7 Noir UI theme & localization | ✅ | ✅ | `themes/noir_theme.tres` applied to HUD and MainMenu; `tr()` used across Game/MainMenu; `locales/en.csv` holds 62 keys, all routed through `tr()` (completed S5, extended S11–S15). |
+| R8 Engineering | ✅ | ✅ | CI installs Godot 4.7.2 and runs on push/PR (S10), `Room.tscn` gone, `tools/check_deadcode.py` runs as G1, `goto_scene`/`quit_game` exist, `tools/coverage.py` reports the honest function-coverage proxy (S17: 123 functions — 69 tested, 15 engine, 39 indirect, 0 unref). |
 
 Art style is now enforced rather than aspirational — see
 [Art-Style Gate](#art-style-gate-2026-11-30) below and `docs/gates.md` G5.
@@ -188,7 +190,8 @@ the moiré "hidden text" extension. Each step below is one commit and keeps
 | S14 Mod support | ✅ done | `mod_case_paths`/`mod_cases`/`start_mod_case`, `_load_case` mod fallback, `[MOD]` menu entries (always unlocked); discovery/load/menu tests with a temp mod case |
 | S15 Co-op detectives | ✅ done | Local Player 2 (arrows/KP/gamepad-1 poll) auto-joins on first input, visible partner sprite, shared freeze/prompt/alignment; input+movement tests |
 | S16 Voice-over narration | ✅ done | espeak-ng `tools/generate_vo.py`: 11 case-intro narrations + ending line in `assets/audio/vo/`, played from briefing/final accusation, silent for mods; per-case clip tests |
-| S17 Reconciliation & deploy | ⏳ planned | — |
+| S17 Reconciliation & deploy | ✅ done | Every ⏳/❌/stretch item marked resolved with evidence above; design Open Questions answered; version 1.2.0; web redeploy recorded in the row below |
+| Deploy (web, S17) | ⏳ planned | — |
 
 ## Gap Analysis (2026-11 deep code review)
 
@@ -281,8 +284,10 @@ not the original plan.
   colour, a bob/turn idle animation and a collect animation. ✅
 - Doors swing open; scenes fade in/out; a clue-found toast slides in. ✅
 - The noir post-process keeps the case accent colour; rooms get materials, a
-  practical lamp and venetian-blind light. ❌ *(rooms are untextured CSG boxes,
-  the shader has no accent uniform, `blinds_texture()` is never used at runtime)*
+  practical lamp and venetian-blind light. ✅ (`noir_screen.gdshader` accent
+  uniform pushed per case in `Game._ready`; `Game._apply_room_materials` /
+  `_add_room_lighting` dress every room at runtime, blinds included. The ❌
+  this bullet carried until S17 predated that work.)
 
 ### R7 — Noir UI theme & localization ✅
 - Shared `noir_theme.tres`; all user-facing UI strings go through `tr()`.
@@ -325,38 +330,27 @@ Measured separation on the current corpus: unstyled art scores **−0.04 … 0.0
 moiré correlation, styled art **0.12 … 0.36**, so the threshold sits at 0.06 —
 midway through a wide gap.
 
-## Next Up ⏳
+## Next Up ✅ — all items resolved (S17)
 
-Ordered by what currently blocks the game from being playable as designed:
+Nothing on this roadmap is open any more. What used to stand here, and where
+it shipped:
 
-1. **R1** — read `CaseData` in `Game._on_accuse` / `_on_dialogue_present` /
-   `_on_deduction_conclude` (critical: chapters 2–11 are unwinnable today).
-2. **R2** — `ClueSpots`/`NPCSpots` markers + spawn from the active case, and
-   stop collected clues respawning (critical: every room shows Ch. 1 evidence).
-3. **R5** — release the mouse and freeze movement while a panel is open; pause
-   menu on ESC (critical: panel buttons are unclickable with a mouse).
-4. **R4** — save v2 (room, clue descriptions, solved chapters, broken alibis).
-5. **R7** — `noir_theme.tres` and route UI strings through `tr()`.
-6. **R6 remainder** — room materials, practical lamp, venetian-blind light, and
-   wire `accent_color` into the noir post-process.
-7. **R8 remainder** — real `tools/coverage.py`, `goto_scene`/`quit_game`.
+- The old R1–R8 "ordered by what blocks playability" list — shipped in
+  R1–R8 itself and verified in the table at the top of this file.
+- Timed interrogation (Ch. 2 design) — ✅ S7 (pressure timers).
+- Per-case save slots with autosave (design) — ✅ S11.
+- Moiré Motif: alignment puzzle **and** hidden-text reveal — ✅ S8 + S13.
+- Jazz trio score and typewriter SFX — ✅ S6 (procedural, generated).
+- Voice-over noir narration — ✅ S16 (espeak-ng case intros + ending).
+- Release chores (menu/gameplay music, version bump, title lettering) —
+  ✅ S6 music, ✅ S10/S17 version bumps, lettering fixed pre-S1/S4.
 
-Then, from the design doc (updated S10 — most of this list shipped in S1–S10):
+New ideas belong in new dated sections above; they are not pre-existing
+roadmap items.
 
-- ~~Timed interrogation (pressure timer) from the Chapter 2 design.~~ ✅ S7
-- Per-case save slots (design: "Per-case save slots with autosave"). ⏳ still open
-- ~~Moiré-alignment puzzle~~ ✅ S8 (hidden clues; full hidden-text reveal still
-  a possible extension)
-- ~~Jazz trio score and typewriter SFX.~~ ✅ S6 (original procedural loop,
-  generated by `tools/generate_audio.py`)
-- Voice-over noir narration. ⏳ still open (no recorded audio in repo)
+## Stretch Goals ✅
 
-Release chores: main-menu/gameplay music ✅ S6, version bump ✅ S10 (1.1.0);
-main-menu lettering was enlarged pre-S1 and the sorted scroll list (S4) no
-longer occludes it.
-
-## Stretch Goals
-
-- Co-op detectives
-- Branching cases
-- Mod support (load extra `CaseData` from `user://cases`)
+- Co-op detectives — ✅ S15 (local Player 2 partner, arrows/KP/gamepad 1).
+- Branching cases — ✅ S12 (confessed vs convicted endings per case,
+  persisted and shown on the menu; campaign itself stays linear by design).
+- Mod support (load extra `CaseData` from `user://cases`) — ✅ S14.

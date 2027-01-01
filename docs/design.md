@@ -91,9 +91,17 @@ material for the active case. Verified by `_test_game_scene` (case 1 accent
 
 ## Open Questions
 
-- How forgiving should failed accusations be?
-- Should cases be linear or branching?
-- Multiplayer interrogation (co-op detectives)?
+Resolved during development (roadmap S1–S17):
+
+- How forgiving should failed accusations be? — Moderately: −5 reputation
+  once per wrongly accused suspect per case, clamped at 0, never repeatable
+  by spam-clicking (S9).
+- Should cases be linear or branching? — Linear campaign of 11 chapters with
+  branching endings: accuse a culprit whose alibi you broke for the
+  "confessed" ending (+15), or convict them silent (+10) (S12).
+- Multiplayer interrogation (co-op detectives)? — Local co-op: a second
+  detective (arrow keys / gamepad 1) joins in-scene and shares clues,
+  dialogue and panels with Player 1 (S15).
 
 <!-- CASES:BEGIN -->
 

@@ -15,8 +15,10 @@ godot --path . --headless
 The game ships **11 authored cases** (`resources/cases/case_1..11.tres`) across
 **6 rooms** (office, docks, warehouse, blue_parrot, mansion, precinct), with
 evidence presentation, timed interrogations (Chapter 2), moiré-alignment
-hidden clues and a procedural jazz-noir score. See `docs/roadmap.md` for the
-S1–S10 improvement plan and its completion log.
+hidden clues, branching case endings, voice-over narration, a local
+two-player co-op partner detective, per-case save slots, mod cases from
+`user://cases`, and a procedural jazz-noir score. See `docs/roadmap.md` for
+the S1–S17 improvement plans and their completion logs.
 
 ## Development
 

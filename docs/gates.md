@@ -193,6 +193,11 @@ Exit status `1`, so `make precommit` and CI both abort.
   proof every branch ran.
 - **CI** (`.github/workflows/ci.yml`) runs `make precommit` on push to
   `main`, on pull requests, and by manual dispatch.
+- **User content & generated assets**: mod cases under `user://cases` (S14)
+  are validated as `CaseData` at load and skipped if malformed — they are
+  player content, never a repo gate (G3 covers the built-ins). Voice-over
+  clips under `assets/audio/vo/` (S16) are ordinary WAV imports under G2.
+  Co-op inputs (S15) are covered by `_test_input_bindings` like the rest.
 - **Deploy**: GitHub Pages for this repo is workflow-sourced
   (`build_type=workflow`), so the live path is
   `.github/workflows/publish-web.yml`, which now runs `make test` *before*
