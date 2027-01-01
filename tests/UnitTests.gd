@@ -415,6 +415,11 @@ func _test_rooms() -> void:
 		add_child(inst)  # run _ready so doors/clues/NPCs build their visuals
 		_check(inst.get_node_or_null("Floor") != null, "%s has no floor" % rn)
 		_check(inst.get_node_or_null("Spawns/DefaultSpawn") != null, "%s has no DefaultSpawn" % rn)
+		# solid rooms (S1): CSG shells must collide or the player falls through
+		# the floor and walks through walls (all use_collision=false on c5c1930)
+		for child in inst.get_children():
+			if child is CSGBox3D:
+				_check(child.use_collision, "%s %s must have use_collision=true" % [rn, String(child.name)])
 		# spot markers the active case spawns into (roadmap R2)
 		for i in range(4):
 			var spot = inst.get_node_or_null("ClueSpots/Spot%d" % i)
@@ -932,6 +937,15 @@ func _test_player_movement(gm) -> void:
 	add_child(game)
 	var player = game.player
 	game.footstep_cooldown = 0.0
+
+	# solid rooms (S1): gravity must settle the player on the floor, not let
+	# them fall through it forever (the old 2-frame test never saw this)
+	for i in 60:
+		await get_tree().physics_frame
+	_check(player.global_position.y > 0.9 and player.global_position.y < 1.3,
+		"player should rest on the office floor (got y %s)" % player.global_position.y)
+	_check(player.is_on_floor(), "player should be on the floor after settling")
+
 	var start_z: float = player.global_position.z
 
 	# hold "forward" for two physics frames
@@ -950,6 +964,16 @@ func _test_player_movement(gm) -> void:
 	await get_tree().physics_frame
 	_check(absf(player.velocity.x) < 0.05 and absf(player.velocity.z) < 0.05,
 		"player should stop when input is released (vel %s)" % player.velocity)
+
+	# solid rooms (S1): walking into the north wall must not leave the room
+	# (wall inner face z=-5.9, capsule radius keeps the centre well inside)
+	Input.action_press("move_forward")
+	for i in 120:
+		await get_tree().physics_frame
+	Input.action_release("move_forward")
+	_check(player.global_position.z > -5.7,
+		"player walked through the north wall (z %s)" % player.global_position.z)
+	_check(player.global_position.y > 0.9, "player fell through the floor while walking (y %s)" % player.global_position.y)
 
 	# mouse look clamps pitch; ESC releases the cursor
 	var motion := InputEventMouseMotion.new()

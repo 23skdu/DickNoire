@@ -122,7 +122,7 @@ is one commit and must keep `make precommit` green.
 
 | Step | Status | Commit |
 |------|--------|--------|
-| S1 Solid rooms | ⏳ planned | — |
+| S1 Solid rooms | ✅ done | `use_collision=true` on all CSG floor/walls (6 rooms); `_test_rooms` collision flags + `_test_player_movement` floor-settle/wall-block checks |
 | S2 Case briefing & HUD | ⏳ planned | — |
 | S3 Feedback pass | ⏳ planned | — |
 | S4 Main menu chapters | ⏳ planned | — |
