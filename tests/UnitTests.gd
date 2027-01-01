@@ -125,7 +125,7 @@ func _find_by_property(node: Node, prop: String, out: Array) -> void:
 # Game.tscn autoplays rain; stop every player before freeing so the dummy
 # headless audio driver does not keep the playbacks alive until exit.
 func _stop_audio(game) -> void:
-	for path in ["Audio/RainPlayer", "Audio/FootstepPlayer", "Audio/CluePlayer"]:
+	for path in ["Audio/RainPlayer", "Audio/FootstepPlayer", "Audio/CluePlayer", "Audio/MusicPlayer", "Audio/TypewriterPlayer", "Audio/StingerPlayer"]:
 		var player = game.get_node_or_null(path)
 		if player != null:
 			player.stop()
@@ -726,6 +726,27 @@ func _test_game_scene(gm) -> void:
 	_check(is_equal_approx(game.footstep_cooldown, 0.35), "play_footstep should re-arm after the cooldown")
 	game.play_clue()
 
+	# --- audio buses, music, rain loop, SFX voices (S6) -------------------------
+	_check(AudioServer.get_bus_index("Music") >= 0, "Music bus missing")
+	_check(AudioServer.get_bus_index("SFX") >= 0, "SFX bus missing")
+	gm._ensure_audio_buses()
+	gm._ensure_audio_buses()
+	_check(AudioServer.get_bus_index("Music") >= 0, "_ensure_audio_buses must be idempotent")
+	_check(game.music_player.stream != null, "gameplay music stream missing")
+	_check(game.music_player.bus == "Music", "music should play on the Music bus")
+	_check(game.typewriter_player.stream != null and game.stinger_player.stream != null,
+		"typewriter/stinger streams missing")
+	_check(game.rain_player.stream != null
+		and game.rain_player.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD,
+		"rain must loop forward (was loop_mode=0: 2 s then silence)")
+	_check(game.music_player.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD
+		and game.music_player.stream.loop_end > 0,
+		"music must loop forward over its whole length")
+	game.play_typewriter()
+	_check(game.typewriter_player.pitch_scale >= 0.9 and game.typewriter_player.pitch_scale <= 1.12,
+		"typewriter pitch should vary in [0.9, 1.12] (got %s)" % game.typewriter_player.pitch_scale)
+	game.play_stinger()
+
 	# --- clue toast + scene fade (S3) ------------------------------------------
 	_check(not game.toast_panel.visible, "toast should start hidden")
 	game.notify_clue_collected("Dock Ledger")
@@ -897,6 +918,8 @@ func _test_main_menu(gm) -> void:
 	_check(is_equal_approx(menu.fade_rect.color.a, 1.0), "menu should start faded from black")
 	menu._process(0.6)
 	_check(is_equal_approx(menu.fade_rect.color.a, 0.0), "menu fade-in should complete")
+	_check(menu.music_player.stream != null and menu.music_player.bus == "Music",
+		"main menu music should stream on the Music bus")
 
 	var labels := []
 	var chapter_buttons := 0

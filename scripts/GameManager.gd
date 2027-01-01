@@ -18,7 +18,32 @@ var solved_chapters: Array[int] = []
 var broken_alibis: Array[String] = []
 
 func _ready() -> void:
+	_ensure_audio_buses()
 	_setup_input()
+
+
+## Music/SFX buses (S6). Ensured at runtime because bus layouts are not
+## persisted in the project; idempotent across repeated calls.
+## Forward-loops a WAV stream for its whole length. The WAV importer does not
+## reliably honour edit/loop_mode from the .import file (rain stayed
+## loop_mode=0 with loop_mode=1 committed), so looping is set at runtime —
+## which also guarantees it in exported builds (S6).
+func enable_loop(stream: Resource) -> void:
+	if stream is AudioStreamWAV:
+		var w := stream as AudioStreamWAV
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		w.loop_end = int(w.get_length() * w.mix_rate)
+
+
+func _ensure_audio_buses() -> void:
+	for bus in ["Music", "SFX"]:
+		if AudioServer.get_bus_index(bus) == -1:
+			var idx := AudioServer.bus_count
+			AudioServer.add_bus(idx)
+			AudioServer.set_bus_name(idx, bus)
+			AudioServer.set_bus_send(idx, "Master")
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), -8.0)
 
 func _setup_input() -> void:
 	var bindings := {

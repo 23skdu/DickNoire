@@ -127,7 +127,7 @@ is one commit and must keep `make precommit` green.
 | S3 Feedback pass | ✅ done | Clue toast (`notify_clue_collected`), Game/MainMenu fade-ins, dialogue bust portraits; toast/fade/portrait tests |
 | S4 Main menu chapters | ✅ done | Sorted by `chapter`, solved ✓, locked past frontier (disabled), `ScrollContainer`, progress label; `saved_*` peek helpers + menu/save tests |
 | S5 Localization & pause | ✅ done | All user strings via `tr()` (47 keys, none unused; dead `ui.play` removed), gamepad Start pause via `pause` action; localization/input/movement tests |
-| S6 Audio & music | ⏳ planned | — |
+| S6 Audio & music | ✅ done | `tools/generate_audio.py` (looping rain, jazz-noir loop, typewriter tick, stinger), Music/SFX buses, runtime loop guarantee; bus/loop/SFX tests |
 | S7 Interrogation depth | ⏳ planned | — |
 | S8 Moiré alignment | ⏳ planned | — |
 | S9 Progression & settings | ⏳ planned | — |

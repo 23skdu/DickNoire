@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/MainMenu.gd" id="1"]
 [ext_resource type="Shader" path="res://shaders/main_menu.gdshader" id="2"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/music.wav" id="3"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_bg"]
 shader = ExtResource("2")
@@ -24,6 +25,11 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.2, 0.2, 0.2, 1)
 material = SubResource("ShaderMaterial_bg")
+
+[node name="MusicPlayer" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3")
+volume_db = -12.0
+bus = "Music"
 
 [node name="Title" type="Label" parent="."]
 layout_mode = 1

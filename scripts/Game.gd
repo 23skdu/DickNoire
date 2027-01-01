@@ -29,6 +29,10 @@ const SpriteLibraryScript := preload("res://scripts/SpriteLibrary.gd")
 @onready var briefing_hint: Label = $HUD/Briefing/VBox/Hint
 @onready var footstep_player: AudioStreamPlayer = $Audio/FootstepPlayer
 @onready var clue_player: AudioStreamPlayer = $Audio/CluePlayer
+@onready var music_player: AudioStreamPlayer = $Audio/MusicPlayer
+@onready var typewriter_player: AudioStreamPlayer = $Audio/TypewriterPlayer
+@onready var stinger_player: AudioStreamPlayer = $Audio/StingerPlayer
+@onready var rain_player: AudioStreamPlayer = $Audio/RainPlayer
 @onready var fade_rect: ColorRect = $FadeLayer/FadeRect
 @onready var toast_panel: PanelContainer = $HUD/Toast
 @onready var toast_label: Label = $HUD/Toast/ToastLabel
@@ -45,6 +49,11 @@ var toast_timer: float = 0.0
 
 func _ready() -> void:
 	add_to_group("game")
+	# Looping ambience/score (S6): configure before play() below.
+	GameManager.enable_loop(rain_player.stream)
+	GameManager.enable_loop(music_player.stream)
+	rain_player.play()
+	music_player.play()
 	# Noir UI theme (roadmap R7) applied to every HUD control.
 	var _theme = load("res://themes/noir_theme.tres")
 	if _theme != null:
@@ -269,7 +278,7 @@ func _on_pause_main_menu() -> void:
 
 
 func _stop_all_audio() -> void:
-	for path in ["Audio/RainPlayer", "Audio/FootstepPlayer", "Audio/CluePlayer"]:
+	for path in ["Audio/RainPlayer", "Audio/FootstepPlayer", "Audio/CluePlayer", "Audio/MusicPlayer", "Audio/TypewriterPlayer", "Audio/StingerPlayer"]:
 		var p = get_node_or_null(path)
 		if p != null:
 			p.stop()
@@ -324,6 +333,18 @@ func play_clue() -> void:
 	clue_player.play()
 
 
+## Typewriter tick with slight pitch variation so dialogue advances do not
+## sound like the same sample on a loop (S6).
+func play_typewriter() -> void:
+	typewriter_player.pitch_scale = randf_range(0.9, 1.12)
+	typewriter_player.play()
+
+
+## Confession / correct-accusation sting (S6).
+func play_stinger() -> void:
+	stinger_player.play()
+
+
 ## Clue-found toast (S3): the pickup was previously only a sound, so the
 ## player had to open the inventory to learn what they had taken.
 func notify_clue_collected(title: String) -> void:
@@ -361,6 +382,7 @@ func _update_dialogue_text() -> void:
 	if current_npc == null:
 		return
 	dialogue_text.text = "%s: %s" % [current_npc.npc_name, current_npc.current_line()]
+	play_typewriter()
 
 func _on_dialogue_next() -> void:
 	if current_npc == null:
@@ -419,6 +441,7 @@ func _present_clue(clue_id: String) -> void:
 	evidence_box.visible = false
 	var desc = GameManager.get_clue_description(clue_id)
 	if current_npc.contradiction_clue == clue_id:
+		play_stinger()
 		if current_npc.has_method("set_animation"):
 			current_npc.set_animation("react")
 		GameManager.break_alibi(str(current_npc.npc_name))
@@ -467,6 +490,7 @@ func _on_accuse(suspect: String) -> void:
 	var culprit := str(case.get("culprit"))
 	var chapter := int(case.get("chapter"))
 	if suspect == culprit and GameManager.has_all_case_clues():
+		play_stinger()
 		if GameManager.mark_chapter_solved(chapter):
 			GameManager.reputation += 10
 			accusation_outcome.text = tr("ui.correct_accusation").format({"name": culprit})

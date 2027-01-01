@@ -8,6 +8,7 @@ extends Control
 @onready var fade_rect: ColorRect = $FadeRect
 @onready var reputation_label: Label = $ReputationLabel
 @onready var settings_label: Label = $SettingsPanel/VBox/Label
+@onready var music_player: AudioStreamPlayer = $MusicPlayer
 
 const FADE_SECONDS := 0.6
 var fade_elapsed: float = 0.0
@@ -22,6 +23,8 @@ func _process(delta: float) -> void:
 		fade_rect.color = c
 
 func _ready() -> void:
+	GameManager.enable_loop(music_player.stream)
+	music_player.play()
 	theme = load("res://themes/noir_theme.tres")
 	title.text = tr("ui.title")
 	settings_label.text = tr("ui.master_volume")
