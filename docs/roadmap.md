@@ -25,6 +25,115 @@ table is the ground truth; the roadmap items have been re-marked to match.
 Art style is now enforced rather than aspirational — see
 [Art-Style Gate](#art-style-gate-2026-11-30) below and `docs/gates.md` G5.
 
+## Deep Analysis & Improvement Plan (2026-12-31) — S1–S10
+
+Full re-read of every script (12 files, ~1,180 lines), scene, resource, shader,
+test (989-line suite), tool and workflow against `docs/design.md`, baseline
+`c5c1930` (Godot 4.7.2; `make test` green). The game is genuinely completable
+(R1–R8 verified above), but the review found that several ticked claims again
+describe data that exists rather than behaviour a player sees, plus defects
+the suite cannot catch. Each finding maps to exactly one step below; each step
+is one commit and must keep `make precommit` green.
+
+| # | Finding (evidence) | Severity | Step |
+|---|--------------------|----------|------|
+| F1 | **Rooms have no collision.** Every CSG floor/wall in all 6 rooms has `use_collision=false` and there is no `StaticBody3D` anywhere, so the player falls through floors and walks through walls/doors. Tests run only 2 physics frames and never check settling or blocking. | Critical — game unplayable as a 3D space | S1 |
+| F2 | Case `summary`, culprit and `reputation` are never shown in-game; HUD is a bare clamped `Chapter N \| Clues: N`. A player starting a chapter is never told the case. | Major UX | S2 |
+| F3 | R6 claims a clue toast, scene fades and swinging doors — none exist in code. `SpriteLibrary.bust()` and the `dick_noire` portrait are built and tested but never used in dialogue. | Major (false claims + dormant art) | S3 |
+| F4 | MainMenu discovers chapters in raw `DirAccess` order (1, 10, 11, 2…), shows none as solved/locked (R4's "marked on the main menu" is false), and the 11-button column overflows its fixed 240 px box. | Major UX | S4 |
+| F5 | Localization is partial: 8 CSV keys unused (`ui.play`, `ui.inventory`, `ui.next`, `ui.present_evidence`, `ui.close`, `ui.conclude`, `ui.hud_*`), while HUD text, all interact prompts, dialogue buttons, the settings panel and "Found %d of %d" are hard-coded English. Pause has no gamepad binding; `Player` matches raw `KEY_ESCAPE`, not the `pause` action. | Major | S5 |
+| F6 | Audio is 3 one-shot 22 kHz WAVs in `Default` bus only. `rain.wav` imports with `loop_mode=0`, so rain plays once for 2 s then silence. No music (design: jazz trio), no typewriter ticks, no accusation/confession stinger. | Major (design §Audio absent) | S6 |
+| F7 | Interrogation is shallow: broken alibis are saved but never reflected when re-talking to a suspect, and the design's timed interrogation (Ch. 2) does not exist. | Major (design gap) | S7 |
+| F8 | The design's Moiré Motif is only a shader flavour: no mechanic asks the player to align interference to reveal anything. `ClueData` has no hidden/reveal concept. | Major (design gap) | S8 |
+| F9 | Wrong accusations can be spammed for −5 reputation each, unbounded below zero, with no per-suspect memory; reputation is invisible (F2). No mouse-sensitivity or fullscreen setting despite `settings.cfg` existing. Finishing Ch. 11 has no ending beat. | Major | S9 |
+| F10 | Engineering honesty/deploy: `tools/coverage.py` counts test helpers (docs claim 100 % line coverage); CI and publish are manual-only and `publish-web.yml` exports **without running tests**; GitHub Pages is `build_type=workflow`, so `make publish-web`'s `gh-pages` branch pushes (last 2026-12-01) are not the live deploy path; stray untracked PNG `msk:` sits at the repo root; `project.godot` still `1.0.0`. | Major (release risk) | S10 |
+
+### The 10 steps
+
+#### S1 — Solid rooms
+- Set `use_collision=true` on floor/walls in all 6 room scenes (doors already
+  carry their own `Area3D` + box, so interaction raycasts still resolve).
+- Extend `_test_rooms` (collision flags) and `_test_player_movement` (player
+  settles on the floor after ~1 s; holding forward into a wall does not leave
+  the 12×12 footprint). *Acceptance: both new checks fail on `c5c1930`.*
+
+#### S2 — Case briefing & HUD
+- Briefing panel at chapter start (title + `summary`, dismiss on click/interact)
+  fed by a `GameManager.briefing_pending` flag set in `start_chapter` only.
+- HUD shows chapter title, case-clue progress (`x/y`) and reputation via the
+  dormant `ui.hud_*` keys plus new `ui.reputation` / `ui.briefing*` keys.
+
+#### S3 — Feedback pass (toast, fades, portraits)
+- Clue-found toast (title + auto-hide timer) wired through `Game.notify_clue_collected`.
+- Fade-in on `Game`/`MainMenu` entry driven from `_process` (no awaited tweens
+  needed for headless tests); fade-out stays a hard cut only where a scene
+  change is already instant.
+- Dialogue panel shows the speaker's `SpriteLibrary.bust()` portrait.
+
+#### S4 — Main menu chapters: sorted, solved, locked
+- Collect chapter resources, sort by `chapter`, suffix solved (`✓`), disable
+  chapters past the unlock frontier (first unsolved) with a locked label.
+- Wrap the chapter column in a `ScrollContainer`; show saved reputation.
+  Existing label/count assertions updated to the new contract.
+
+#### S5 — Finish localization & pause input
+- Route every hard-coded user string through `tr()` (prompts, dialogue buttons,
+  settings labels, deduction progress, inventory rows); regenerate
+  `en.en.translation` via import; bump `EXPECTED_TRANSLATIONS`.
+- `Player` reacts to the `pause` *action*; add a gamepad Start binding.
+
+#### S6 — Audio: looping rain, noir score, buses
+- `tools/generate_audio.py` (deterministic, stdlib only) regenerates a
+  seamlessly-looping rain bed, an original looping jazz-noir trio score
+  (walking bass + piano comping + brushed noise), typewriter ticks and a
+  confession/accusation stinger as 22 kHz WAVs; rain import loops.
+- `Music`/`SFX` buses ensured by `GameManager`; gameplay/menu music players on
+  `Music`, ticks on dialogue advance, stinger on confession/correct accusation.
+
+#### S7 — Interrogation depth: pressure timers & remembered confessions
+- `SuspectData.pressure_seconds` (0 = untimed); Ch. 2 suspects get 30 s via
+  `tools/build_cases.gd` regeneration. Timer label in dialogue; expiry closes
+  the conversation politely (no penalty).
+- Re-talking to a suspect in `broken_alibis` replays their confession/`react`
+  instead of the generic script.
+
+#### S8 — Moiré alignment reveals
+- `ClueData.hidden` (+ generator flag): hidden clues render dimmed/shifted;
+  keeping the crosshair on one fills an alignment meter in `Game._process`
+  (broken by looking away) and only then collects. One hidden clue per case.
+
+#### S9 — Progression integrity & settings
+- Wrong-accusation penalty applies once per suspect per chapter (persisted in
+  the save), reputation clamped at 0; solving Ch. 11 shows an ending line.
+- Settings gain mouse-sensitivity and fullscreen, persisted in `settings.cfg`
+  and applied by `GameManager`/`Player`.
+
+#### S10 — Engineering honesty, CI/deploy hardening, release
+- `tools/coverage.py` reports an honest function-coverage proxy (every
+  `scripts/` function exercised or explicitly allow-listed) instead of the
+  "100 % line coverage" claim in R8/`docs/gates.md`.
+- CI runs on push/PR again; `publish-web.yml` runs `make test` before export;
+  add `make deploy` dispatching that workflow (the live Pages path) and
+  document that `gh-pages` branch pushes are a legacy mirror.
+- Ignore stray `msk:` in `.gitignore`; accurate README (counts, deploy path);
+  bump `project.godot` to `1.1.0`; mark S1–S10 in this file. **Then deploy.**
+
+### Progress log
+
+| Step | Status | Commit |
+|------|--------|--------|
+| S1 Solid rooms | ⏳ planned | — |
+| S2 Case briefing & HUD | ⏳ planned | — |
+| S3 Feedback pass | ⏳ planned | — |
+| S4 Main menu chapters | ⏳ planned | — |
+| S5 Localization & pause | ⏳ planned | — |
+| S6 Audio & music | ⏳ planned | — |
+| S7 Interrogation depth | ⏳ planned | — |
+| S8 Moiré alignment | ⏳ planned | — |
+| S9 Progression & settings | ⏳ planned | — |
+| S10 Hardening & release | ⏳ planned | — |
+| Deploy (web) | ⏳ planned | — |
+
 ## Gap Analysis (2026-11 deep code review)
 
 A full read of every script, scene, resource and test (Godot 4.7.2) against
