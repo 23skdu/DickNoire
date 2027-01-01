@@ -23,6 +23,9 @@ mono_crash.*.json
 *.exe
 builds/
 
+# Stray local screenshot dropped at the repo root (not game data)
+msk:
+
 # OpenCode local config (not tracked)
 opencod.json
 opencode.json

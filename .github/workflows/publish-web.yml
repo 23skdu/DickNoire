@@ -19,10 +19,12 @@ jobs:
       run: "set -euo pipefail\nVERSION=\"4.7.2-stable\"\nBINARY=\"Godot_v${VERSION}_linux.x86_64.zip\"\ncurl -fsSL -o /tmp/godot.zip \\\n  \"https://github.com/godotengine/godot/releases/download/${VERSION}/${BINARY}\"\nunzip -q -o /tmp/godot.zip -d /tmp/godot\nchmod +x \"/tmp/godot/Godot_v${VERSION}_linux.x86_64\"\nsudo mv \"/tmp/godot/Godot_v${VERSION}_linux.x86_64\" /usr/local/bin/godot\ngodot --version\n"
     - name: Install Godot export templates
       run: "set -euo pipefail\nVERSION=\"4.7.2-stable\"\nTPL_DIR=\"${HOME}/.local/share/godot/export_templates/4.7.2.stable\"\nTMP_DIR=\"$(mktemp -d)\"\ncurl -fsSL -o \"${TMP_DIR}/templates.tpz\" \\\n  \"https://github.com/godotengine/godot/releases/download/${VERSION}/Godot_v${VERSION}_export_templates.tpz\"\nmkdir -p \"${TPL_DIR}\"\nunzip -q -j -o \"${TMP_DIR}/templates.tpz\" \"templates/*\" -d \"${TPL_DIR}/\"\nrm -rf \"${TMP_DIR}\"\n"
-    - name: Import project and export web build
+    - name: Import project, verify with tests, and export web build
       run: 'set -euo pipefail
 
         godot --headless --import --quit
+
+        make test
 
         make export-web
 

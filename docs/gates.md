@@ -178,3 +178,24 @@ Unit tests FAILED (4)
 ```
 
 Exit status `1`, so `make precommit` and CI both abort.
+
+---
+
+## 6. Coverage Proxy, CI Triggers & Deploy Path (S10)
+
+- **`make coverage` (`tools/coverage.py`)** is a *function-coverage proxy*,
+  not line coverage (Godot has none built in, and earlier docs claiming
+  "100 % line coverage" were wrong). It classifies every function under
+  `scripts/` as **tested** (named in `tests/`), **engine** (lifecycle
+  callback), **indirect** (referenced by a caller but not named in tests) or
+  **unref** (defined, referenced nowhere). The gate fails on test failures
+  or any unref function. Being named in a test is a proxy for exercise, not
+  proof every branch ran.
+- **CI** (`.github/workflows/ci.yml`) runs `make precommit` on push to
+  `main`, on pull requests, and by manual dispatch.
+- **Deploy**: GitHub Pages for this repo is workflow-sourced
+  (`build_type=workflow`), so the live path is
+  `.github/workflows/publish-web.yml`, which now runs `make test` *before*
+  exporting. Dispatch it with `make deploy-web`
+  (`gh workflow run publish-web.yml`). `make publish-web` only mirrors a
+  build onto the legacy `gh-pages` branch and does **not** deploy.
