@@ -182,7 +182,7 @@ the moiré "hidden text" extension. Each step below is one commit and keeps
 
 | Step | Status | Commit |
 |------|--------|--------|
-| S11 Per-case save slots | ⏳ planned | — |
+| S11 Per-case save slots | ✅ done | Autoslot `user://slots/slot_<n>.cfg` per chapter + `has/load/delete_slot`, menu "Load save" buttons; save/menu tests |
 | S12 Branching outcomes | ⏳ planned | — |
 | S13 Door swing & hidden text | ⏳ planned | — |
 | S14 Mod support | ⏳ planned | — |

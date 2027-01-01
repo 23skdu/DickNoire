@@ -273,7 +273,7 @@ func goto_scene(path: String) -> void:
 func quit_game() -> void:
 	get_tree().quit()
 
-func save_game() -> void:
+func _save_to(path: String) -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("game", "chapter", current_chapter)
 	cfg.set_value("game", "room", current_room)
@@ -290,11 +290,44 @@ func save_game() -> void:
 	cfg.set_value("game", "solved_chapters", solved_chapters.duplicate())
 	cfg.set_value("game", "broken_alibis", broken_alibis.duplicate())
 	cfg.set_value("game", "wrong_accusations", wrong_accusations.duplicate())
-	cfg.save("user://save.cfg")
+	cfg.save(path)
+
+
+## Autosave (S11): the Continue slot (user://save.cfg) plus a per-case slot
+## for the current chapter, so any case can be resumed from the main menu
+## without replaying it just because a later chapter was started.
+func save_game() -> void:
+	_save_to("user://save.cfg")
+	if current_chapter > 0:
+		DirAccess.make_dir_recursive_absolute("user://slots")
+		_save_to(slot_path(current_chapter))
+
+
+func slot_path(chapter: int) -> String:
+	return "user://slots/slot_%d.cfg" % chapter
+
+
+func has_slot(chapter: int) -> bool:
+	return FileAccess.file_exists(slot_path(chapter))
+
+
+func delete_slot(chapter: int) -> void:
+	var dir := DirAccess.open("user://slots")
+	if dir != null and dir.file_exists("slot_%d.cfg" % chapter):
+		dir.remove("slot_%d.cfg" % chapter)
+
+
+func load_slot(chapter: int) -> bool:
+	return _load_from(slot_path(chapter))
+
 
 func load_game() -> bool:
+	return _load_from("user://save.cfg")
+
+
+func _load_from(path: String) -> bool:
 	var cfg := ConfigFile.new()
-	if cfg.load("user://save.cfg") != OK:
+	if cfg.load(path) != OK:
 		return false
 	current_chapter = int(cfg.get_value("game", "chapter", 1))
 	briefing_pending = false

@@ -70,6 +70,15 @@ func _ready() -> void:
 		var chapter := ch
 		btn.pressed.connect(func(): GameManager.start_chapter(chapter))
 		vbox.add_child(btn)
+		# Per-case save slot (S11): resume this chapter's autosave directly.
+		if GameManager.has_slot(ch):
+			var load_btn := Button.new()
+			load_btn.text = tr("ui.load_slot").format({"chapter": ch})
+			load_btn.custom_minimum_size = Vector2(280, 40)
+			load_btn.pressed.connect(func():
+				if GameManager.load_slot(chapter):
+					GameManager.goto_scene("res://scenes/Game.tscn"))
+			vbox.add_child(load_btn)
 	if GameManager.has_save():
 		reputation_label.text = tr("ui.menu_progress").format({
 			"solved": solved_saved.size(), "total": cases.size(),

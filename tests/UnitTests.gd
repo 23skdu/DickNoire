@@ -22,7 +22,7 @@ const PAD_AXIS_ACTIONS: Array[String] = [
 const PAD_BUTTON_ACTIONS: Array[String] = [
 	"interact", "inventory", "deduction", "accusation", "pause",
 ]
-const EXPECTED_TRANSLATIONS: int = 54
+const EXPECTED_TRANSLATIONS: int = 55
 ## Floor on the number of sprite assets the art-style gate covers.
 const EXPECTED_ART_ASSETS: int = 20
 const ArtStyle := preload("res://tests/ArtStyle.gd")
@@ -219,6 +219,8 @@ func _test_save_file(gm) -> void:
 		dir.remove("save.cfg")
 	_check(not gm.has_save(), "has_save() should be false without a save file")
 	_check(gm.load_game() == false, "load_game() should fail without a save file")
+	gm.delete_slot(4)
+	_check(not gm.has_slot(4) and gm.load_slot(4) == false, "slot 4 should be absent after delete (S11)")
 	# save peeks (S4) fall back to defaults with no save file
 	_check(gm.saved_chapter() == 1 and gm.saved_reputation() == 0 and gm.saved_solved_chapters().is_empty(),
 		"save peeks should default without a save file")
@@ -268,6 +270,16 @@ func _test_save_file(gm) -> void:
 	_check(gm.saved_chapter() == 4 and gm.saved_reputation() == 30
 		and gm.saved_solved_chapters().size() == 2 and gm.saved_solved_chapters()[1] == 4,
 		"save peeks wrong: ch=%s rep=%s solved=%s" % [gm.saved_chapter(), gm.saved_reputation(), gm.saved_solved_chapters()])
+	# per-case slot (S11): autosave wrote slot 4; loading it restores that case
+	_check(gm.has_slot(4), "save_game should autosave a per-case slot for chapter 4")
+	gm.current_chapter = 9
+	gm.reputation = 0
+	gm.clues.clear()
+	_check(gm.load_slot(4) and gm.current_chapter == 4 and gm.reputation == 30 and gm.has_clue("save_a"),
+		"load_slot(4) should restore the chapter 4 slot")
+	_check(gm.load_slot(99) == false, "load_slot for an unknown chapter should fail")
+	gm.delete_slot(4)
+	_check(not gm.has_slot(4), "delete_slot should remove the slot file")
 	_reset_manager(gm)
 	gm.save_game()
 
@@ -1016,7 +1028,9 @@ func _test_game_scene(gm) -> void:
 # --- main menu ---------------------------------------------------------------
 
 func _test_main_menu(gm) -> void:
-	# saved progress the menu marks/locks against (S4)
+	# saved progress the menu marks/locks against (S4); clear stale slots (S11)
+	for i in range(1, 12):
+		gm.delete_slot(i)
 	gm.solved_chapters.clear()
 	gm.solved_chapters.append(1)
 	gm.reputation = 25
@@ -1046,6 +1060,8 @@ func _test_main_menu(gm) -> void:
 			order.append(String(c.text).split(":")[0].replace("Chapter ", "").to_int())
 	_check(order == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "chapter buttons not sorted: %s" % str(order))
 	_check(labels.has("Chapter 1: The Cigarette Case ✓"), "solved chapter should be marked: " + str(labels))
+	_check(labels.has("Load save: Chapter 1"), "per-case slot button missing for chapter 1 (S11): " + str(labels))
+	_check(not labels.has("Load save: Chapter 2"), "slot button should not appear without a slot")
 	_check(labels.has("Chapter 3: Dead Man's Ledger (locked)"), "chapter past frontier should be locked: " + str(labels))
 	_check(menu.reputation_label.visible
 		and menu.reputation_label.text == "Solved 1/11 · Reputation: 25",

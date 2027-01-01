@@ -53,3 +53,4 @@ ui.already_accused,"You already accused {name} in this case."
 ui.case_closed_ending,"Every case was a thread. Tonight, Dick Noire pulls them all - case closed."
 ui.mouse_sensitivity,Mouse Sensitivity
 ui.fullscreen,Fullscreen
+ui.load_slot,"Load save: Chapter {chapter}"
