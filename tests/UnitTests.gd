@@ -22,7 +22,7 @@ const PAD_AXIS_ACTIONS: Array[String] = [
 const PAD_BUTTON_ACTIONS: Array[String] = [
 	"interact", "inventory", "deduction", "accusation", "pause",
 ]
-const EXPECTED_TRANSLATIONS: int = 50
+const EXPECTED_TRANSLATIONS: int = 54
 ## Floor on the number of sprite assets the art-style gate covers.
 const EXPECTED_ART_ASSETS: int = 20
 const ArtStyle := preload("res://tests/ArtStyle.gd")
@@ -82,6 +82,7 @@ func _reset_manager(gm) -> void:
 	gm.reputation = 0
 	gm.solved_chapters.clear()
 	gm.broken_alibis.clear()
+	gm.wrong_accusations.clear()
 	gm.briefing_pending = false
 	gm._load_case(1)
 
@@ -203,6 +204,11 @@ func _test_clue_helpers(gm) -> void:
 		"break_alibi should record a suspect once: %s" % str(gm.broken_alibis))
 	_check(gm.has_broken_alibi("Eddie Malloy") and not gm.has_broken_alibi("Nobody"),
 		"has_broken_alibi wrong (S7)")
+	# wrong-accusation penalty records once per suspect per chapter (S9)
+	_check(gm.record_wrong_accusation(1, "Eddie Malloy"), "first wrong accusation should record")
+	_check(not gm.record_wrong_accusation(1, "Eddie Malloy"), "repeat wrong accusation must not record again")
+	_check(gm.has_wrong_accusation(1, "Eddie Malloy") and not gm.has_wrong_accusation(2, "Eddie Malloy"),
+		"wrong accusations should be keyed by chapter")
 	_check(gm.has_method("goto_scene") and gm.has_method("quit_game"),
 		"scene/quit helpers missing (roadmap R8)")
 
@@ -228,6 +234,8 @@ func _test_save_file(gm) -> void:
 	gm.solved_chapters.append(4)
 	gm.broken_alibis.clear()
 	gm.broken_alibis.append("Eddie Malloy")
+	gm.wrong_accusations.clear()
+	gm.wrong_accusations.append("4:Eddie Malloy")
 	gm.save_game()
 	_check(gm.has_save(), "has_save() should be true after save_game()")
 	gm.current_chapter = 1
@@ -235,6 +243,7 @@ func _test_save_file(gm) -> void:
 	gm.clues.clear()
 	gm.solved_chapters.clear()
 	gm.broken_alibis.clear()
+	gm.wrong_accusations.clear()
 	gm.current_case = null
 	_check(gm.load_game(), "load_game() failed on an existing save")
 	_check(gm.current_chapter == 4, "chapter not restored (got %s)" % gm.current_chapter)
@@ -248,6 +257,9 @@ func _test_save_file(gm) -> void:
 		"solved_chapters not restored: %s" % str(gm.solved_chapters))
 	_check(gm.broken_alibis.size() == 1 and gm.broken_alibis[0] == "Eddie Malloy",
 		"broken_alibis not restored: %s" % str(gm.broken_alibis))
+	_check(gm.wrong_accusations.size() == 1 and gm.has_wrong_accusation(4, "Eddie Malloy")
+		and not gm.has_wrong_accusation(1, "Eddie Malloy"),
+		"wrong_accusations not restored: %s" % str(gm.wrong_accusations))
 	_check(gm.current_case != null and gm.current_case.get("chapter") == 4,
 		"case for the saved chapter was not loaded")
 	# peeks (S4) read the same file the menu uses, independent of live state
@@ -907,10 +919,11 @@ func _test_game_scene(gm) -> void:
 	_check(not game.deduction_panel.visible, "board should close once every case clue is in")
 	_check(game.prompt_label.text == "Case concluded!", "prompt wrong: " + game.prompt_label.text)
 
-	# --- accusations ---------------------------------------------------------
+	# --- accusations (S9 contract: penalty once per suspect, clamped at 0) -----
 	gm.clues.clear()
 	gm.reputation = 0
 	gm.solved_chapters.clear()
+	gm.wrong_accusations.clear()
 	# the buttons are rebuilt from the case file, not hard-coded (R1)
 	game._refresh_accusation()
 	_check(_live_count(game.suspect_box) == 2, "case 1 should offer 2 suspects, got %d" % _live_count(game.suspect_box))
@@ -918,28 +931,53 @@ func _test_game_scene(gm) -> void:
 	_check(acc_btn != null and acc_btn.text == "Accuse Mara Voss",
 		"accusation button wrong: %s" % (acc_btn.text if acc_btn != null else "<null>"))
 
+	gm.reputation = 12
 	game._on_accuse("Mara Voss")
-	_check(gm.reputation == -5, "accusing without evidence should cost reputation (got %d)" % gm.reputation)
+	_check(gm.reputation == 7, "first wrong accusation should cost 5 (got %d)" % gm.reputation)
 	_check(game.accusation_outcome.text == "Wrong accusation. The case remains unsolved.",
 		"outcome wrong: " + game.accusation_outcome.text)
-	# some clues, but not the whole case, is still not enough
+	# some clues, but not the whole case, is still not enough — and repeating
+	# the same wrong accusation must not drain reputation again (S9)
 	gm.collect_clue("cigarette_case", "One")
 	gm.collect_clue("ledger", "Two")
 	game._on_accuse("Mara Voss")
-	_check(gm.reputation == -10, "partial evidence should still fail (got %d)" % gm.reputation)
+	_check(gm.reputation == 7, "repeat wrong accusation must not pay again (got %d)" % gm.reputation)
+	_check(game.accusation_outcome.text == "You already accused Mara Voss in this case.",
+		"outcome wrong: " + game.accusation_outcome.text)
 	gm.collect_clue("photo", "Three")
 	game._on_accuse("Unknown")
-	_check(gm.reputation == -15, "wrong suspect should cost reputation (got %d)" % gm.reputation)
+	_check(gm.reputation == 2, "a new wrong suspect should cost 5 more (got %d)" % gm.reputation)
 	game._on_accuse("Mara Voss")
-	_check(gm.reputation == -5, "correct accusation should pay +10 (got %d)" % gm.reputation)
+	_check(gm.reputation == 12, "correct accusation should pay +10 (got %d)" % gm.reputation)
 	_check(game.accusation_outcome.text.begins_with("Correct!"),
 		"outcome wrong: " + game.accusation_outcome.text)
 	_check(gm.is_chapter_solved(1), "chapter 1 should be recorded as solved")
 	# conviction pays once, so re-accusing cannot farm reputation (R1)
 	game._on_accuse("Mara Voss")
-	_check(gm.reputation == -5, "re-accusing must not pay again (got %d)" % gm.reputation)
+	_check(gm.reputation == 12, "re-accusing must not pay again (got %d)" % gm.reputation)
 	_check(game.accusation_outcome.text == "Mara Voss is already behind bars.",
 		"outcome wrong: " + game.accusation_outcome.text)
+	# reputation floor: a first offence at 0 stays at 0, never negative (S9)
+	gm.reputation = 3
+	gm.wrong_accusations.clear()
+	game._on_accuse("Eddie Malloy")
+	_check(gm.reputation == 0, "penalty should clamp at 0 (got %d)" % gm.reputation)
+	gm.reputation = 0
+	game._on_accuse("Eddie Malloy")
+	_check(gm.reputation == 0, "repeat offence at 0 should stay 0 (got %d)" % gm.reputation)
+
+	# --- chapter 11 ending beat (S9) -------------------------------------------
+	gm._load_case(11)
+	gm.clues.clear()
+	for cid in gm.case_clue_ids():
+		gm.collect_clue(cid, "Proof")
+	game._refresh_accusation()
+	game._on_accuse("Mara Voss")
+	_check(gm.is_chapter_solved(11), "chapter 11 should be recorded as solved")
+	_check(game.accusation_outcome.text.contains("case closed"),
+		"chapter 11 should show the ending line, got: " + game.accusation_outcome.text)
+	gm._load_case(1)
+	game._refresh_accusation()
 
 	# --- panel gating + pause menu (R5) --------------------------------------
 	# Headless CI always reports MOUSE_MODE_VISIBLE (the dummy display server
@@ -1051,6 +1089,26 @@ func _test_main_menu(gm) -> void:
 	_check(is_equal_approx(menu.volume_slider.value, 0.25),
 		"volume slider not restored from settings.cfg (got %s)" % menu.volume_slider.value)
 
+	# sensitivity + fullscreen settings (S9), persisted without clobbering volume
+	gm.set_mouse_sensitivity(1.5)
+	cfg = ConfigFile.new()
+	_check(cfg.load("user://settings.cfg") == OK
+		and is_equal_approx(float(cfg.get_value("input", "sensitivity", -1.0)), 1.5)
+		and is_equal_approx(float(cfg.get_value("audio", "master", -1.0)), 0.25),
+		"sensitivity not persisted (or volume clobbered)")
+	menu.sensitivity_slider.value = 0.5
+	_check(is_equal_approx(gm.mouse_sensitivity, 0.5),
+		"sensitivity slider should apply (got %s)" % gm.mouse_sensitivity)
+	gm.set_fullscreen(true)
+	cfg = ConfigFile.new()
+	_check(cfg.load("user://settings.cfg") == OK and bool(cfg.get_value("display", "fullscreen", false)),
+		"fullscreen not persisted")
+	menu._load_settings()
+	_check(is_equal_approx(menu.sensitivity_slider.value, 0.5) and menu.fullscreen_btn.button_pressed,
+		"settings widgets not restored (sens %s, fs %s)" % [menu.sensitivity_slider.value, menu.fullscreen_btn.button_pressed])
+	gm.set_mouse_sensitivity(1.0)
+	gm.set_fullscreen(false)
+
 	menu._on_volume_changed(1.0)
 	menu.free()
 	gm.solved_chapters.clear()
@@ -1155,6 +1213,7 @@ func _test_player_movement(gm) -> void:
 	_check(player.global_position.y > 0.9, "player fell through the floor while walking (y %s)" % player.global_position.y)
 
 	# mouse look clamps pitch; ESC releases the cursor
+	gm.set_mouse_sensitivity(1.0)
 	var motion := InputEventMouseMotion.new()
 	motion.relative = Vector2(120.0, 5000.0)
 	player._unhandled_input(motion)
@@ -1162,6 +1221,14 @@ func _test_player_movement(gm) -> void:
 		"camera pitch should clamp (got %s)" % player.camera.rotation.x)
 	_check(is_equal_approx(player.rotation.y, -0.24),
 		"camera yaw should follow the mouse (got %s)" % player.rotation.y)
+	# sensitivity multiplier scales look input (S9); reset for later tests
+	gm.set_mouse_sensitivity(2.0)
+	var motion2 := InputEventMouseMotion.new()
+	motion2.relative = Vector2(60.0, 0.0)
+	player._unhandled_input(motion2)
+	_check(is_equal_approx(player.rotation.y, -0.48),
+		"2x sensitivity should double yaw delta (got %s)" % player.rotation.y)
+	gm.set_mouse_sensitivity(1.0)
 	# gamepad Start toggles pause through the pause action (S5)
 	var joy_pause := InputEventJoypadButton.new()
 	joy_pause.button_index = JOY_BUTTON_START

@@ -44,8 +44,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if frozen:
 		return
 	if event is InputEventMouseMotion:
-		yaw -= event.relative.x * MOUSE_SENSITIVITY
-		pitch -= event.relative.y * MOUSE_SENSITIVITY
+		var sens := GameManager.mouse_sensitivity
+		yaw -= event.relative.x * MOUSE_SENSITIVITY * sens
+		pitch -= event.relative.y * MOUSE_SENSITIVITY * sens
 		pitch = clamp(pitch, -1.2, 1.2)
 		rotation.y = yaw
 		camera.rotation.x = pitch

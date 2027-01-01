@@ -49,3 +49,7 @@ ui.master_volume,Master Volume
 ui.pressure_remaining,"Composure: {seconds}s"
 ui.suspect_shut_down,"{name} shuts down. The moment is lost."
 ui.moire_aligning,"Aligning the moiré… {percent}%"
+ui.already_accused,"You already accused {name} in this case."
+ui.case_closed_ending,"Every case was a thread. Tonight, Dick Noire pulls them all - case closed."
+ui.mouse_sensitivity,Mouse Sensitivity
+ui.fullscreen,Fullscreen

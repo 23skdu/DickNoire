@@ -4,6 +4,9 @@ extends Control
 @onready var title: Label = $Title
 @onready var settings_panel: PanelContainer = $SettingsPanel
 @onready var volume_slider: HSlider = $SettingsPanel/VBox/Volume
+@onready var sensitivity_label: Label = $SettingsPanel/VBox/SensitivityLabel
+@onready var sensitivity_slider: HSlider = $SettingsPanel/VBox/Sensitivity
+@onready var fullscreen_btn: CheckButton = $SettingsPanel/VBox/Fullscreen
 @onready var close_settings: Button = $SettingsPanel/VBox/CloseSettings
 @onready var fade_rect: ColorRect = $FadeRect
 @onready var reputation_label: Label = $ReputationLabel
@@ -28,6 +31,8 @@ func _ready() -> void:
 	theme = load("res://themes/noir_theme.tres")
 	title.text = tr("ui.title")
 	settings_label.text = tr("ui.master_volume")
+	sensitivity_label.text = tr("ui.mouse_sensitivity")
+	fullscreen_btn.text = tr("ui.fullscreen")
 	close_settings.text = tr("ui.close")
 	_load_settings()
 	# case discovery, sorted by chapter number (S4): filesystem order lists
@@ -94,8 +99,13 @@ func _ready() -> void:
 
 	close_settings.pressed.connect(func(): settings_panel.visible = false)
 	volume_slider.value_changed.connect(_on_volume_changed)
+	sensitivity_slider.value_changed.connect(func(v): GameManager.set_mouse_sensitivity(v))
+	fullscreen_btn.toggled.connect(func(on): GameManager.set_fullscreen(on))
 
 func _load_settings() -> void:
+	GameManager.load_settings()
+	sensitivity_slider.value = GameManager.mouse_sensitivity
+	fullscreen_btn.set_pressed_no_signal(GameManager.fullscreen)
 	var cfg := ConfigFile.new()
 	if cfg.load("user://settings.cfg") == OK:
 		var vol = float(cfg.get_value("audio", "master", 1.0))

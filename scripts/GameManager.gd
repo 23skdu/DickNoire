@@ -16,10 +16,18 @@ var solved_chapters: Array[int] = []
 ## Suspects whose story has been broken by evidence. Tracked and saved so a
 ## confession survives Continue (roadmap R1).
 var broken_alibis: Array[String] = []
+## Wrong accusations already penalised this chapter, as "chapter:suspect"
+## (S9): the reputation hit applies once per suspect, so spam-clicking an
+## accusation button cannot drain reputation without limit.
+var wrong_accusations: Array[String] = []
+## Settings (S9), persisted in user://settings.cfg alongside the volume.
+var mouse_sensitivity: float = 1.0
+var fullscreen: bool = false
 
 func _ready() -> void:
 	_ensure_audio_buses()
 	_setup_input()
+	load_settings()
 
 
 ## Music/SFX buses (S6). Ensured at runtime because bus layouts are not
@@ -116,6 +124,7 @@ func start_chapter(n: int) -> void:
 	clues.clear()
 	# Broken alibis belong to the previous case's suspects.
 	broken_alibis.clear()
+	wrong_accusations.clear()
 	briefing_pending = true
 	_load_case(n)
 	GameManager.goto_scene("res://scenes/Game.tscn")
@@ -201,6 +210,60 @@ func has_broken_alibi(suspect: String) -> bool:
 	return broken_alibis.has(suspect)
 
 
+func _wrong_key(chapter: int, suspect: String) -> String:
+	return "%d:%s" % [chapter, suspect]
+
+
+## Records a wrong accusation; returns true only the first time per
+## suspect-per-chapter, mirroring mark_chapter_solved's pay-once rule (S9).
+func record_wrong_accusation(chapter: int, suspect: String) -> bool:
+	var key := _wrong_key(chapter, suspect)
+	if wrong_accusations.has(key):
+		return false
+	wrong_accusations.append(key)
+	return true
+
+
+func has_wrong_accusation(chapter: int, suspect: String) -> bool:
+	return wrong_accusations.has(_wrong_key(chapter, suspect))
+
+
+# --- settings (S9) -------------------------------------------------------------
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load("user://settings.cfg") != OK:
+		return
+	mouse_sensitivity = float(cfg.get_value("input", "sensitivity", 1.0))
+	fullscreen = bool(cfg.get_value("display", "fullscreen", false))
+	_apply_fullscreen()
+
+
+func _persist_settings() -> void:
+	# Load-modify-save so the volume key written by MainMenu survives.
+	var cfg := ConfigFile.new()
+	cfg.load("user://settings.cfg")
+	cfg.set_value("input", "sensitivity", mouse_sensitivity)
+	cfg.set_value("display", "fullscreen", fullscreen)
+	cfg.save("user://settings.cfg")
+
+
+func set_mouse_sensitivity(v: float) -> void:
+	mouse_sensitivity = v
+	_persist_settings()
+
+
+func set_fullscreen(on: bool) -> void:
+	fullscreen = on
+	_apply_fullscreen()
+	_persist_settings()
+
+
+func _apply_fullscreen() -> void:
+	DisplayServer.window_set_mode(
+		DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
 ## Scene changes and quitting go through the manager so they are testable
 ## (roadmap R8).
 func goto_scene(path: String) -> void:
@@ -226,6 +289,7 @@ func save_game() -> void:
 	cfg.set_value("game", "reputation", reputation)
 	cfg.set_value("game", "solved_chapters", solved_chapters.duplicate())
 	cfg.set_value("game", "broken_alibis", broken_alibis.duplicate())
+	cfg.set_value("game", "wrong_accusations", wrong_accusations.duplicate())
 	cfg.save("user://save.cfg")
 
 func load_game() -> bool:
@@ -251,6 +315,9 @@ func load_game() -> bool:
 	broken_alibis.clear()
 	for s in cfg.get_value("game", "broken_alibis", []):
 		broken_alibis.append(str(s))
+	wrong_accusations.clear()
+	for s in cfg.get_value("game", "wrong_accusations", []):
+		wrong_accusations.append(str(s))
 	_load_case(current_chapter)
 	return true
 

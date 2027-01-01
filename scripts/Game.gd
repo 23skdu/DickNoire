@@ -578,12 +578,19 @@ func _on_accuse(suspect: String) -> void:
 		if GameManager.mark_chapter_solved(chapter):
 			GameManager.reputation += 10
 			accusation_outcome.text = tr("ui.correct_accusation").format({"name": culprit})
+			if chapter == 11:
+				# Ending beat (S9): the thread through every case resolves here.
+				accusation_outcome.text += " " + tr("ui.case_closed_ending")
 		else:
 			accusation_outcome.text = tr("ui.already_behind_bars").format({"name": culprit})
 		GameManager.save_game()
-	else:
+	elif GameManager.record_wrong_accusation(chapter, suspect):
+		# Once per suspect per chapter, clamped at 0 (S9): no spam-draining.
 		accusation_outcome.text = tr("ui.wrong_accusation")
-		GameManager.reputation -= 5
+		GameManager.reputation = maxi(0, GameManager.reputation - 5)
+		GameManager.save_game()
+	else:
+		accusation_outcome.text = tr("ui.already_accused").format({"name": suspect})
 		GameManager.save_game()
 
 func _refresh_inventory() -> void:
