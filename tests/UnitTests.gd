@@ -22,7 +22,7 @@ const PAD_AXIS_ACTIONS: Array[String] = [
 const PAD_BUTTON_ACTIONS: Array[String] = [
 	"interact", "inventory", "deduction", "accusation",
 ]
-const EXPECTED_TRANSLATIONS: int = 33
+const EXPECTED_TRANSLATIONS: int = 36
 ## Floor on the number of sprite assets the art-style gate covers.
 const EXPECTED_ART_ASSETS: int = 20
 const ArtStyle := preload("res://tests/ArtStyle.gd")
@@ -82,6 +82,7 @@ func _reset_manager(gm) -> void:
 	gm.reputation = 0
 	gm.solved_chapters.clear()
 	gm.broken_alibis.clear()
+	gm.briefing_pending = false
 	gm._load_case(1)
 
 
@@ -598,15 +599,45 @@ func _test_game_scene(gm) -> void:
 	_check(container.get_child_count() == 1 and String(container.get_child(0).name) == "office",
 		"unknown room should fall back to the office")
 
-	# --- HUD ----------------------------------------------------------------
+	# --- HUD (S2: title + case-clue progress + reputation) -------------------
 	gm.current_chapter = 3
 	gm.clues.clear()
+	gm.reputation = 0
 	game._process(0.0)
-	_check(game.hud_label.text == "Chapter 3 | Clues: 0", "HUD text wrong: " + game.hud_label.text)
+	_check(game.hud_label.text == "Chapter 3: The Cigarette Case | Clues: 0/3 | Reputation: 0",
+		"HUD text wrong: " + game.hud_label.text)
 	gm.collect_clue("hud_a", "Clue A")
 	gm.collect_clue("hud_b", "Clue B")
 	game._process(0.0)
-	_check(game.hud_label.text == "Chapter 3 | Clues: 2", "HUD text wrong: " + game.hud_label.text)
+	# stray non-case clues must not inflate the case progress numerator
+	_check(game.hud_label.text == "Chapter 3: The Cigarette Case | Clues: 0/3 | Reputation: 0",
+		"HUD should track case clues, got: " + game.hud_label.text)
+	gm.collect_clue("cigarette_case", "Case clue")
+	gm.reputation = 7
+	game._process(0.0)
+	_check(game.hud_label.text == "Chapter 3: The Cigarette Case | Clues: 1/3 | Reputation: 7",
+		"HUD progress/reputation wrong: " + game.hud_label.text)
+	gm.reputation = 0
+	# the cigarette_case just collected above would skew the inventory count below
+	gm.clues.remove_at(2)
+
+	# --- case briefing (S2) ---------------------------------------------------
+	_check(not game.briefing_panel.visible, "briefing should stay hidden without the flag")
+	gm.briefing_pending = true
+	game._show_briefing_if_pending()
+	_check(game.briefing_panel.visible, "briefing should show when pending")
+	_check(game.briefing_title.text == "Chapter 1: The Cigarette Case",
+		"briefing title wrong: " + game.briefing_title.text)
+	_check(game.briefing_summary.text == "A missing cigarette case leads Dick Noire into the docks.",
+		"briefing summary wrong: " + game.briefing_summary.text)
+	game._process(0.0)
+	_check(game.player.frozen, "open briefing should freeze the player")
+	var click := InputEventMouseButton.new()
+	click.pressed = true
+	game._unhandled_input(click)
+	_check(not game.briefing_panel.visible, "click should dismiss the briefing")
+	_check(not gm.briefing_pending, "dismissing should clear briefing_pending")
+	_check(not game.player.frozen, "dismissing the briefing should unfreeze the player")
 
 	# --- inventory + deduction board ----------------------------------------
 	game._refresh_inventory()

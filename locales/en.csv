@@ -16,7 +16,7 @@ ui.conclude,Conclude
 ui.paused,PAUSED
 ui.game_saved,Game saved.
 ui.hud_clues,Clues: {count}
-ui.hud_chapter,Chapter {chapter}
+ui.hud_chapter,"Chapter {chapter}: {title}"
 ui.accuse,Accuse {name}
 ui.correct_accusation,"Correct! {name} is guilty. Reputation +10."
 ui.already_behind_bars,{name} is already behind bars.
@@ -32,3 +32,6 @@ ui.hmm_interesting,"{name}: Hmm, interesting. ({desc})"
 ui.you_got_me,{name}: ...You got me. That changes everything.
 ui.confession,{name}: {text}
 ui.title,DICK NOIRE
+ui.reputation,Reputation: {value}
+ui.briefing_title,"Chapter {chapter}: {title}"
+ui.briefing_hint,Click or press E to begin

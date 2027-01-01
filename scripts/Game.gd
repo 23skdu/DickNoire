@@ -23,6 +23,10 @@ const SpriteLibraryScript := preload("res://scripts/SpriteLibrary.gd")
 @onready var pause_resume: Button = $HUD/Pause/VBox/Resume
 @onready var pause_save: Button = $HUD/Pause/VBox/Save
 @onready var pause_menu: Button = $HUD/Pause/VBox/MainMenu
+@onready var briefing_panel: PanelContainer = $HUD/Briefing
+@onready var briefing_title: Label = $HUD/Briefing/VBox/Title
+@onready var briefing_summary: Label = $HUD/Briefing/VBox/Summary
+@onready var briefing_hint: Label = $HUD/Briefing/VBox/Hint
 @onready var footstep_player: AudioStreamPlayer = $Audio/FootstepPlayer
 @onready var clue_player: AudioStreamPlayer = $Audio/CluePlayer
 
@@ -51,6 +55,8 @@ func _ready() -> void:
 	$HUD/Pause/VBox/Resume.text = tr("ui.resume")
 	$HUD/Pause/VBox/Save.text = tr("ui.save")
 	$HUD/Pause/VBox/MainMenu.text = tr("ui.main_menu")
+	briefing_hint.text = tr("ui.briefing_hint")
+	_show_briefing_if_pending()
 	var room_name = GameManager.pending_room
 	# Room scene files are lowercase_snake_case (blue_parrot.tscn, ...), so the
 	# name is used as-is; unknown rooms fall back to the office.
@@ -178,10 +184,41 @@ func _add_room_lighting(room_node: Node) -> void:
 
 # --- input & UI flow (R5) ---------------------------------------------------
 
+## Shows the active case's title + summary when start_chapter asked for a
+## briefing (S2); a no-op for Continue and for tests that never set the flag.
+func _show_briefing_if_pending() -> void:
+	if not GameManager.briefing_pending:
+		return
+	var case = GameManager.current_case
+	if case == null:
+		GameManager.briefing_pending = false
+		return
+	briefing_title.text = tr("ui.briefing_title").format({
+		"chapter": int(case.get("chapter")), "title": str(case.get("title"))})
+	briefing_summary.text = str(case.get("summary"))
+	briefing_panel.visible = true
+
+
+func dismiss_briefing() -> void:
+	if briefing_panel.visible:
+		briefing_panel.visible = false
+		GameManager.briefing_pending = false
+		_sync_input()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not briefing_panel.visible:
+		return
+	var clicked := event is InputEventMouseButton and (event as InputEventMouseButton).pressed
+	if clicked or event.is_action_pressed("interact"):
+		dismiss_briefing()
+		get_viewport().set_input_as_handled()
+
+
 func _any_panel_open() -> bool:
 	return (inventory_panel.visible or dialogue_panel.visible
 		or deduction_panel.visible or accusation_panel.visible
-		or pause_panel.visible)
+		or pause_panel.visible or briefing_panel.visible)
 
 
 ## Any open panel frees the mouse and freezes the player; closing them all
@@ -224,9 +261,22 @@ func _stop_all_audio() -> void:
 			p.stop()
 
 
+func _hud_text() -> String:
+	## Chapter title, *case* clue progress and reputation (S2) — stray
+	## non-case clues collected by tests/tools do not inflate case progress.
+	var case = GameManager.current_case
+	var title := str(case.get("title")) if case != null else ""
+	var progress := GameManager.case_clue_progress()
+	return "%s | %s | %s" % [
+		tr("ui.hud_chapter").format({"chapter": GameManager.current_chapter, "title": title}),
+		tr("ui.hud_clues").format({"count": "%d/%d" % [progress[0], progress[1]]}),
+		tr("ui.reputation").format({"value": GameManager.reputation}),
+	]
+
+
 func _process(delta: float) -> void:
 	footstep_cooldown = max(0.0, footstep_cooldown - delta)
-	hud_label.text = "Chapter %d | Clues: %d" % [GameManager.current_chapter, GameManager.clues.size()]
+	hud_label.text = _hud_text()
 	if player.current_interactable != null and not _any_panel_open():
 		var it = player.current_interactable
 		prompt_label.text = it.get_prompt() if it.has_method("get_prompt") else "Interact"

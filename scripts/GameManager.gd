@@ -6,6 +6,9 @@ var clues: Array[Dictionary] = []
 var pending_spawn: String = "DefaultSpawn"
 var pending_room: String = "office"
 var current_case: Resource = null
+## Set by start_chapter so Game shows the case briefing (title + summary)
+## before play begins; Continue does not re-show it (S2).
+var briefing_pending := false
 var reputation: int = 0
 ## Chapters already convicted. A correct accusation pays reputation once, so
 ## re-accusing the same culprit cannot farm it (roadmap R1).
@@ -86,6 +89,7 @@ func start_chapter(n: int) -> void:
 	clues.clear()
 	# Broken alibis belong to the previous case's suspects.
 	broken_alibis.clear()
+	briefing_pending = true
 	_load_case(n)
 	GameManager.goto_scene("res://scenes/Game.tscn")
 
@@ -196,6 +200,7 @@ func load_game() -> bool:
 	if cfg.load("user://save.cfg") != OK:
 		return false
 	current_chapter = int(cfg.get_value("game", "chapter", 1))
+	briefing_pending = false
 	current_room = str(cfg.get_value("game", "room", "office"))
 	pending_room = current_room
 	reputation = int(cfg.get_value("game", "reputation", 0))
