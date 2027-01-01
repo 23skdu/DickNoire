@@ -23,6 +23,7 @@ icon = "ticket"
 [sub_resource type="Resource" id="Resource_ymi5a"]
 script = ExtResource("1_d6wr6")
 id = "torn_page"
+hidden = true
 title = "Torn Ledger Page"
 description = "A page torn from the dead man's books: the union payroll doesn't add up."
 room = "warehouse"

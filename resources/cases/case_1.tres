@@ -14,6 +14,7 @@ icon = "cigarette_case"
 [sub_resource type="Resource" id="Resource_4652j"]
 script = ExtResource("1_m4cwp")
 id = "ledger"
+hidden = true
 title = "Dock Ledger"
 description = "A water-damaged ledger from the docks. Payments to 'M' every Friday."
 room = "docks"

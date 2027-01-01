@@ -22,7 +22,7 @@ const PAD_AXIS_ACTIONS: Array[String] = [
 const PAD_BUTTON_ACTIONS: Array[String] = [
 	"interact", "inventory", "deduction", "accusation", "pause",
 ]
-const EXPECTED_TRANSLATIONS: int = 49
+const EXPECTED_TRANSLATIONS: int = 50
 ## Floor on the number of sprite assets the art-style gate covers.
 const EXPECTED_ART_ASSETS: int = 20
 const ArtStyle := preload("res://tests/ArtStyle.gd")
@@ -280,6 +280,11 @@ func _test_case_data(gm) -> void:
 			_check(c.get_clue(id) != null, "case %d get_clue(%s) failed" % [i, id])
 		_check(c.get_clue("nonexistent") == null, "get_clue should return null for missing id")
 		_check(c.get_suspect(str(c.get("culprit"))) != null, "case %d culprit not in suspects" % i)
+		var hidden_count := 0
+		for cl in c.clues:
+			if bool(cl.get("hidden")):
+				hidden_count += 1
+		_check(hidden_count == 1, "case %d should hide exactly one clue behind the moiré (S8), got %d" % [i, hidden_count])
 		_check(c.get_suspect("nonexistent") == null, "get_suspect should return null for missing suspect")
 		var room_clues: Array = c.clues_in_room(c.clues[0].room)
 		_check(room_clues.size() >= 1, "clues_in_room should return matching clues")
@@ -305,7 +310,7 @@ func _test_case_data(gm) -> void:
 	_check(cd.clues.is_empty(), "CaseData default clues wrong")
 	_check(cd.get_clue_ids().is_empty(), "CaseData default get_clue_ids wrong")
 	var cld = ClueData.new()
-	_check(cld.id == "" and cld.room == "office", "ClueData defaults wrong")
+	_check(cld.id == "" and cld.room == "office" and not cld.hidden, "ClueData defaults wrong")
 	var sd = SuspectData.new()
 	_check(sd.name == "" and sd.archetype == "mobster", "SuspectData defaults wrong")
 	_check(sd.pressure_seconds == 0, "SuspectData pressure default should be untimed (S7)")
@@ -380,6 +385,20 @@ func _test_interactables(gm) -> void:
 	_check(gm.has_clue("unit_test_clue"), "collected clue id missing")
 	_check(gm.get_clue_description("unit_test_clue") == "Collected during unit tests", "clue description missing")
 	_check(clue.is_queued_for_deletion(), "collected clue should despawn")
+
+	# hidden clue (S8): E alone cannot collect it until alignment completes
+	var hclue = load("res://scenes/Clue.tscn").instantiate()
+	hclue.clue_id = "moire_gate_clue"
+	hclue.hidden = true
+	add_child(hclue)
+	_check(is_equal_approx(hclue.sprite.modulate.a, 0.25), "hidden clue should start ghosted behind the moiré")
+	hclue.interact(null)
+	_check(not gm.has_clue("moire_gate_clue") and not hclue.is_queued_for_deletion(),
+		"unaligned hidden clue must not collect")
+	hclue.add_alignment(1.0)
+	hclue.interact(null)
+	_check(gm.has_clue("moire_gate_clue") and hclue.is_queued_for_deletion(),
+		"fully aligned hidden clue should collect")
 
 	# a door with no target must be a safe no-op
 	var door = load("res://scenes/Door.tscn").instantiate()
@@ -767,6 +786,27 @@ func _test_game_scene(gm) -> void:
 	_check(not game.toast_panel.visible, "toast should auto-hide after its timer")
 	_check(is_equal_approx(game.fade_rect.color.a, 0.0),
 		"fade-in should complete (alpha %s)" % game.fade_rect.color.a)
+
+	# --- moiré alignment drive (S8) ---------------------------------------------
+	var hclue2 = load("res://scenes/Clue.tscn").instantiate()
+	hclue2.clue_id = "moire_align_clue"
+	hclue2.title = "Hidden Negative"
+	hclue2.hidden = true
+	game.add_child(hclue2)
+	game.player.current_interactable = hclue2
+	game._process(0.75)
+	_check(is_equal_approx(hclue2.alignment, 0.5),
+		"aiming should halfway align the moiré (got %s)" % hclue2.alignment)
+	_check(game.prompt_label.text == "Aligning the moiré… 50%",
+		"alignment prompt wrong: " + game.prompt_label.text)
+	_check(not gm.has_clue("moire_align_clue"), "half-aligned clue must not collect yet")
+	game.player.current_interactable = null
+	game._process(0.0)
+	_check(is_equal_approx(hclue2.alignment, 0.0), "looking away should reset alignment")
+	game.player.current_interactable = hclue2
+	game._process(1.5)
+	_check(gm.has_clue("moire_align_clue"), "full alignment should collect the hidden clue")
+	game.player.current_interactable = null
 
 	# --- dialogue -----------------------------------------------------------
 	var npc = load("res://scenes/NPC.tscn").instantiate()

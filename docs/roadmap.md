@@ -129,7 +129,7 @@ is one commit and must keep `make precommit` green.
 | S5 Localization & pause | ✅ done | All user strings via `tr()` (47 keys, none unused; dead `ui.play` removed), gamepad Start pause via `pause` action; localization/input/movement tests |
 | S6 Audio & music | ✅ done | `tools/generate_audio.py` (looping rain, jazz-noir loop, typewriter tick, stinger), Music/SFX buses, runtime loop guarantee; bus/loop/SFX tests |
 | S7 Interrogation depth | ✅ done | `pressure_seconds` timers (Ch. 2 = 30 s, wrong evidence −5 s, expiry shuts suspect down) + remembered-confession replay; dialogue/case tests |
-| S8 Moiré alignment | ⏳ planned | — |
+| S8 Moiré alignment | ✅ done | `ClueData.hidden` (1 per case): ghosted clue revealed by 1.5 s crosshair alignment, E-gated until aligned; generator + tres data, alignment/gate tests |
 | S9 Progression & settings | ⏳ planned | — |
 | S10 Hardening & release | ⏳ planned | — |
 | Deploy (web) | ⏳ planned | — |

@@ -22,6 +22,7 @@ icon = "bottle"
 [sub_resource type="Resource" id="Resource_7pmsc"]
 script = ExtResource("1_gxpmd")
 id = "night_ferry"
+hidden = true
 title = "Night Ferry Ticket"
 description = "A ferry ticket for a passenger travelling with a 'large trunk'."
 room = "docks"

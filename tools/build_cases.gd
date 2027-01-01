@@ -17,7 +17,7 @@ const DOC_PATH := "res://docs/design.md"
 const DOC_BEGIN := "<!-- CASES:BEGIN -->"
 const DOC_END := "<!-- CASES:END -->"
 
-# clue:    [id, title, room, spot, icon, description]
+# clue:    [id, title, room, spot, icon, description, hidden? (S8 moiré reveal)]
 # suspect: [name, archetype, room, spot, contradiction, [lines], confession,
 #           pressure_seconds? (S7 timed interrogation; chapter 2 = 30)]
 const CASES := [
@@ -27,7 +27,7 @@ const CASES := [
 		"culprit": "Mara Voss",
 		"clues": [
 			["cigarette_case", "Cigarette Case", "office", 0, "cigarette_case", "Engraved cigarette case found near the door. The initials read M.V."],
-			["ledger", "Dock Ledger", "docks", 0, "ledger", "A water-damaged ledger from the docks. Payments to 'M' every Friday."],
+			["ledger", "Dock Ledger", "docks", 0, "ledger", "A water-damaged ledger from the docks. Payments to 'M' every Friday.", true],
 			["photo", "Pier Nine Photo", "warehouse", 0, "photo", "A photo of the suspect at the docks, timestamped the night of the theft."],
 		],
 		"suspects": [
@@ -46,7 +46,7 @@ const CASES := [
 		"clues": [
 			["setlist_note", "Coded Setlist", "blue_parrot", 0, "letter", "A setlist with a coded message: 'Pier 4 - midnight - bring it all'."],
 			["locket", "Silver Locket", "blue_parrot", 1, "locket", "A locket from the club's lost-and-found, engraved 'To V, from A'."],
-			["blackmail_letter", "Blackmail Letter", "mansion", 0, "letter", "A letter demanding payment, or the councilman's secrets go to the papers."],
+			["blackmail_letter", "Blackmail Letter", "mansion", 0, "letter", "A letter demanding payment, or the councilman's secrets go to the papers.", true],
 			["photo_alibi", "Precinct Photo", "precinct", 0, "photo", "A photo placing the councilman at the docks when he swore he was home."],
 		],
 		"suspects": [
@@ -68,7 +68,7 @@ const CASES := [
 		"clues": [
 			["brass_key", "Locker Key", "office", 0, "key", "A locker key mailed to the office in an unmarked envelope."],
 			["ferry_ticket", "Ferry Ticket", "docks", 1, "ticket", "A ferry ticket stamped 11:40 PM the night of the murder."],
-			["torn_page", "Torn Ledger Page", "warehouse", 1, "ledger", "A page torn from the dead man's books: the union payroll doesn't add up."],
+			["torn_page", "Torn Ledger Page", "warehouse", 1, "ledger", "A page torn from the dead man's books: the union payroll doesn't add up.", true],
 			["payroll_cash", "Payroll Cash", "warehouse", 2, "money", "Banded payroll cash hidden in the foreman's locker."],
 		],
 		"suspects": [
@@ -87,7 +87,7 @@ const CASES := [
 		"clues": [
 			["matchbook", "Scorched Matchbook", "blue_parrot", 0, "matchbook", "A Blue Parrot matchbook, one match left, found by the back door where the fire started."],
 			["insurance_policy", "Insurance Policy", "mansion", 0, "letter", "A fire policy on the club, doubled six days before the blaze."],
-			["gas_receipt", "Kerosene Receipt", "docks", 0, "ticket", "A receipt for four cans of kerosene from a dockside chandlery."],
+			["gas_receipt", "Kerosene Receipt", "docks", 0, "ticket", "A receipt for four cans of kerosene from a dockside chandlery.", true],
 			["burned_photo", "Burned Photograph", "precinct", 0, "photo", "Half a photo recovered from the ashes: Silk at the chandlery counter."],
 		],
 		"suspects": [
@@ -106,7 +106,7 @@ const CASES := [
 		"clues": [
 			["poison_vial", "Apothecary Vial", "mansion", 0, "bottle", "An empty vial of digitalis in the conservatory planter."],
 			["engagement_ring", "Engagement Ring", "mansion", 1, "ring", "The heiress's ring, thrown into the fountain. It's paste."],
-			["prescription", "Prescription Slip", "office", 0, "letter", "A prescription for digitalis, signed by Dr. Kell, for a patient who doesn't exist."],
+			["prescription", "Prescription Slip", "office", 0, "letter", "A prescription for digitalis, signed by Dr. Kell, for a patient who doesn't exist.", true],
 			["pharmacy_ledger", "Pharmacy Ledger", "warehouse", 0, "ledger", "A wholesaler's ledger: Dr. Kell bought ten times his usual digitalis."],
 		],
 		"suspects": [
@@ -126,7 +126,7 @@ const CASES := [
 			["film_canister", "Empty Canister", "warehouse", 0, "film", "The vault's film canister, empty, dumped in a warehouse crate."],
 			["studio_pass", "Studio Pass", "blue_parrot", 0, "ticket", "An after-hours studio pass dropped in a booth at the Blue Parrot."],
 			["vault_key", "Vault Key", "office", 0, "key", "A duplicate vault key, cut last week, left in Dick's mail slot."],
-			["negative_strip", "Film Negative", "docks", 0, "photo", "A strip of negative showing Vera Sterling at the vault door."],
+			["negative_strip", "Film Negative", "docks", 0, "photo", "A strip of negative showing Vera Sterling at the vault door.", true],
 		],
 		"suspects": [
 			["Vera Sterling", "femme_fatale", "blue_parrot", 0, "negative_strip",
@@ -143,7 +143,7 @@ const CASES := [
 		"culprit": "Captain Roy Gaffney",
 		"clues": [
 			["evidence_tag", "Evidence Tag", "precinct", 0, "letter", "An evidence tag rewritten in a different hand."],
-			["duty_roster", "Duty Roster", "precinct", 1, "ledger", "The roster puts the captain off duty, but his car was logged out."],
+			["duty_roster", "Duty Roster", "precinct", 1, "ledger", "The roster puts the captain off duty, but his car was logged out.", true],
 			["service_revolver", "Service Revolver", "warehouse", 0, "revolver", "A police revolver with the serial filed off, stashed with the loot."],
 			["bribe_money", "Bribe Money", "docks", 0, "money", "Marked bills from the robbery, paid out on the docks."],
 		],
@@ -163,7 +163,7 @@ const CASES := [
 		"clues": [
 			["switchblade", "Switchblade", "blue_parrot", 0, "knife", "A switchblade wiped clean, wedged under the piano."],
 			["sheet_music", "Sheet Music", "blue_parrot", 1, "letter", "Sheet music with IOUs scribbled in the margins."],
-			["pawn_ticket", "Pawn Ticket", "docks", 0, "ticket", "A pawn ticket for a knife, redeemed the day before the murder."],
+			["pawn_ticket", "Pawn Ticket", "docks", 0, "ticket", "A pawn ticket for a knife, redeemed the day before the murder.", true],
 			["bar_tab", "Bar Tab", "precinct", 0, "ledger", "A bar tab logged into evidence: the bartender owed the pianist $400."],
 		],
 		"suspects": [
@@ -181,7 +181,7 @@ const CASES := [
 		"culprit": "Lady Constance Hale",
 		"clues": [
 			["safe_key", "Safe Key", "mansion", 0, "key", "The safe key, still on Lady Hale's chatelaine."],
-			["cargo_manifest", "Cargo Manifest", "docks", 0, "ledger", "A manifest for a crate shipped abroad under Lady Hale's maiden name."],
+			["cargo_manifest", "Cargo Manifest", "docks", 0, "ledger", "A manifest for a crate shipped abroad under Lady Hale's maiden name.", true],
 			["diamond_ring", "Diamond Ring", "warehouse", 0, "ring", "A Hale diamond reset in a cheap ring, found in a fence's crate."],
 			["insurance_letter", "Insurance Claim", "office", 0, "letter", "A claim for the diamonds, filed an hour before the theft was reported."],
 		],
@@ -201,7 +201,7 @@ const CASES := [
 		"clues": [
 			["morgue_tag", "Toe Tag", "precinct", 0, "letter", "The missing body's toe tag, initialled by the officer on duty."],
 			["surgical_bottle", "Ether Bottle", "warehouse", 0, "bottle", "An ether bottle from the morgue's stores."],
-			["night_ferry", "Night Ferry Ticket", "docks", 0, "ticket", "A ferry ticket for a passenger travelling with a 'large trunk'."],
+			["night_ferry", "Night Ferry Ticket", "docks", 0, "ticket", "A ferry ticket for a passenger travelling with a 'large trunk'.", true],
 			["signet_ring", "Signet Ring", "mansion", 0, "ring", "A police academy signet ring found in the morgue van."],
 		],
 		"suspects": [
@@ -220,7 +220,7 @@ const CASES := [
 		"clues": [
 			["master_ledger", "Master Ledger", "office", 0, "ledger", "The master ledger tying every case to one account: 'M.V. Holdings'."],
 			["voss_letter", "Voss Letter", "mansion", 0, "letter", "A letter from the councilman: 'Mara runs it all. I only signed.'"],
-			["harbor_photo", "Harbor Photo", "docks", 0, "photo", "A photo of Mara Voss paying off Gaffney, Brannigan and Silk on one pier."],
+			["harbor_photo", "Harbor Photo", "docks", 0, "photo", "A photo of Mara Voss paying off Gaffney, Brannigan and Silk on one pier.", true],
 			["smoking_gun", "Smoking Gun", "warehouse", 0, "revolver", "A pearl-handled revolver registered to M.V. Holdings."],
 		],
 		"suspects": [
@@ -255,6 +255,7 @@ func _init() -> void:
 			cl.spot = row[3]
 			cl.icon = row[4]
 			cl.description = row[5]
+			cl.hidden = row.size() > 6 and bool(row[6])
 			c.clues.append(cl)
 		for row in data["suspects"]:
 			var s = SuspectDataScript.new()

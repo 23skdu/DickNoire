@@ -15,6 +15,7 @@ icon = "key"
 [sub_resource type="Resource" id="Resource_1h0t0"]
 script = ExtResource("1_vfuyg")
 id = "cargo_manifest"
+hidden = true
 title = "Cargo Manifest"
 description = "A manifest for a crate shipped abroad under Lady Hale's maiden name."
 room = "docks"

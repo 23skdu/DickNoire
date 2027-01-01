@@ -48,3 +48,4 @@ ui.deduction_item,"• {id}"
 ui.master_volume,Master Volume
 ui.pressure_remaining,"Composure: {seconds}s"
 ui.suspect_shut_down,"{name} shuts down. The moment is lost."
+ui.moire_aligning,"Aligning the moiré… {percent}%"

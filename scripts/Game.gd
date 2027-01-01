@@ -51,6 +51,8 @@ var toast_timer: float = 0.0
 ## suspect; 0 = untimed conversation.
 var pressure_remaining: float = 0.0
 const PRESSURE_PRESENT_COST := 5.0
+## Hidden clue currently being aligned by the crosshair (S8), or null.
+var aligning_clue = null
 
 func _ready() -> void:
 	add_to_group("game")
@@ -148,6 +150,7 @@ func _populate_room(room_name: String, room_node: Node) -> void:
 		clue.title = cd.title
 		clue.description = cd.description
 		clue.icon = cd.icon
+		clue.hidden = bool(cd.get("hidden"))
 		clue.position = spot.position
 		room_node.add_child(clue)
 	for sd in case.suspects_in_room(room_name):
@@ -290,6 +293,27 @@ func _stop_all_audio() -> void:
 			p.stop()
 
 
+## Moiré alignment (S8): holding the crosshair on a hidden clue aligns its
+## interference fringes; looking away resets the reveal. At full alignment the
+## clue collects through its normal interact path.
+func _advance_alignment(delta: float) -> void:
+	var target = player.current_interactable
+	var aimed_hidden: bool = target != null and "hidden" in target and bool(target.get("hidden")) and not _any_panel_open()
+	if not aimed_hidden:
+		if aligning_clue != null and is_instance_valid(aligning_clue):
+			aligning_clue.reset_alignment()
+		aligning_clue = null
+		return
+	if aligning_clue != target:
+		if aligning_clue != null and is_instance_valid(aligning_clue):
+			aligning_clue.reset_alignment()
+		aligning_clue = target
+	if aligning_clue.add_alignment(delta / float(aligning_clue.ALIGN_SECONDS)) >= 1.0:
+		var clue = aligning_clue
+		aligning_clue = null
+		clue.interact(player)
+
+
 func _hud_text() -> String:
 	## Chapter title, *case* clue progress and reputation (S2) — stray
 	## non-case clues collected by tests/tools do not inflate case progress.
@@ -311,8 +335,12 @@ func _process(delta: float) -> void:
 		if toast_timer <= 0.0:
 			toast_panel.visible = false
 	_advance_pressure(delta)
+	_advance_alignment(delta)
 	hud_label.text = _hud_text()
-	if player.current_interactable != null and not _any_panel_open():
+	if aligning_clue != null and is_instance_valid(aligning_clue) and not _any_panel_open():
+		prompt_label.text = tr("ui.moire_aligning").format({"percent": int(aligning_clue.alignment * 100.0)})
+		prompt_label.visible = true
+	elif player.current_interactable != null and not _any_panel_open():
 		var it = player.current_interactable
 		prompt_label.text = it.get_prompt() if it.has_method("get_prompt") else "Interact"
 		prompt_label.visible = true

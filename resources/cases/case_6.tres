@@ -30,6 +30,7 @@ icon = "key"
 [sub_resource type="Resource" id="Resource_a5q47"]
 script = ExtResource("1_k3fmb")
 id = "negative_strip"
+hidden = true
 title = "Film Negative"
 description = "A strip of negative showing Vera Sterling at the vault door."
 room = "docks"

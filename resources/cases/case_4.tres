@@ -22,6 +22,7 @@ room = "mansion"
 [sub_resource type="Resource" id="Resource_m4r76"]
 script = ExtResource("1_cv6wv")
 id = "gas_receipt"
+hidden = true
 title = "Kerosene Receipt"
 description = "A receipt for four cans of kerosene from a dockside chandlery."
 room = "docks"

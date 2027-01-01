@@ -23,6 +23,7 @@ icon = "locket"
 [sub_resource type="Resource" id="Resource_bas1v"]
 script = ExtResource("1_0jowp")
 id = "blackmail_letter"
+hidden = true
 title = "Blackmail Letter"
 description = "A letter demanding payment, or the councilman's secrets go to the papers."
 room = "mansion"

@@ -12,3 +12,6 @@ extends Resource
 @export var spot: int = 0
 ## Icon key, see SpriteLibrary.ICONS.
 @export var icon: String = "letter"
+## Hidden in a moiré interference pattern (S8): revealed only by holding the
+## crosshair on it to align the fringes; E alone will not collect it.
+@export var hidden: bool = false

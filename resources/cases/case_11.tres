@@ -21,6 +21,7 @@ room = "mansion"
 [sub_resource type="Resource" id="Resource_i7fjs"]
 script = ExtResource("1_mmsli")
 id = "harbor_photo"
+hidden = true
 title = "Harbor Photo"
 description = "A photo of Mara Voss paying off Gaffney, Brannigan and Silk on one pier."
 room = "docks"

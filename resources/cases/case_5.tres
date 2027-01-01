@@ -24,6 +24,7 @@ icon = "ring"
 [sub_resource type="Resource" id="Resource_norhw"]
 script = ExtResource("1_l8iey")
 id = "prescription"
+hidden = true
 title = "Prescription Slip"
 description = "A prescription for digitalis, signed by Dr. Kell, for a patient who doesn't exist."
 
