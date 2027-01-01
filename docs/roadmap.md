@@ -191,7 +191,7 @@ the moiré "hidden text" extension. Each step below is one commit and keeps
 | S15 Co-op detectives | ✅ done | Local Player 2 (arrows/KP/gamepad-1 poll) auto-joins on first input, visible partner sprite, shared freeze/prompt/alignment; input+movement tests |
 | S16 Voice-over narration | ✅ done | espeak-ng `tools/generate_vo.py`: 11 case-intro narrations + ending line in `assets/audio/vo/`, played from briefing/final accusation, silent for mods; per-case clip tests |
 | S17 Reconciliation & deploy | ✅ done | Every ⏳/❌/stretch item marked resolved with evidence above; design Open Questions answered; version 1.2.0; web redeploy recorded in the row below |
-| Deploy (web, S17) | ⏳ planned | — |
+| Deploy (web, S17) | ✅ done | Publish Web Build run 53068792567 (tests + export + Pages); live pck (6.66 MB) verified containing `vo/case_11.wav`/`vo/ending.wav`; https://23skdu.github.io/DickNoire/ |
 
 ## Gap Analysis (2026-11 deep code review)
 
