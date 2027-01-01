@@ -29,10 +29,19 @@ const SpriteLibraryScript := preload("res://scripts/SpriteLibrary.gd")
 @onready var briefing_hint: Label = $HUD/Briefing/VBox/Hint
 @onready var footstep_player: AudioStreamPlayer = $Audio/FootstepPlayer
 @onready var clue_player: AudioStreamPlayer = $Audio/CluePlayer
+@onready var fade_rect: ColorRect = $FadeLayer/FadeRect
+@onready var toast_panel: PanelContainer = $HUD/Toast
+@onready var toast_label: Label = $HUD/Toast/ToastLabel
+@onready var dialogue_portrait: TextureRect = $HUD/Dialogue/VBox/Portrait
+
+const FADE_SECONDS := 0.6
+const TOAST_SECONDS := 2.5
 
 var current_npc = null
 var footstep_cooldown: float = 0.0
 var presented_clues: Array[String] = []
+var fade_elapsed: float = 0.0
+var toast_timer: float = 0.0
 
 func _ready() -> void:
 	add_to_group("game")
@@ -276,6 +285,11 @@ func _hud_text() -> String:
 
 func _process(delta: float) -> void:
 	footstep_cooldown = max(0.0, footstep_cooldown - delta)
+	_advance_fade(delta)
+	if toast_timer > 0.0:
+		toast_timer -= delta
+		if toast_timer <= 0.0:
+			toast_panel.visible = false
 	hud_label.text = _hud_text()
 	if player.current_interactable != null and not _any_panel_open():
 		var it = player.current_interactable
@@ -304,12 +318,35 @@ func play_footstep() -> void:
 func play_clue() -> void:
 	clue_player.play()
 
+
+## Clue-found toast (S3): the pickup was previously only a sound, so the
+## player had to open the inventory to learn what they had taken.
+func notify_clue_collected(title: String) -> void:
+	toast_label.text = tr("ui.clue_found").format({"title": title})
+	toast_panel.visible = true
+	toast_timer = TOAST_SECONDS
+	play_clue()
+
+
+## Scene fade-in (S3): alpha is derived from elapsed time in _process so
+## room changes are no longer hard cuts, and tests can step it deterministically.
+func _advance_fade(delta: float) -> void:
+	if fade_elapsed >= FADE_SECONDS or fade_rect == null:
+		return
+	fade_elapsed += delta
+	var c := fade_rect.color
+	c.a = clampf(1.0 - fade_elapsed / FADE_SECONDS, 0.0, 1.0)
+	fade_rect.color = c
+
 func open_dialogue(npc) -> void:
 	current_npc = npc
 	current_npc.reset_dialogue()
 	if current_npc.has_method("set_animation"):
 		current_npc.set_animation("talk")
 	dialogue_panel.visible = true
+	# Speaker bust portrait (S3) — bust() existed and was tested but unused.
+	if dialogue_portrait != null:
+		dialogue_portrait.texture = SpriteLibraryScript.bust(str(current_npc.get("archetype")))
 	presented_clues.clear()
 	evidence_box.visible = false
 	_update_dialogue_text()

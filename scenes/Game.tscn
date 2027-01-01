@@ -90,6 +90,17 @@ volume_db = -6.0
 stream = ExtResource("7")
 volume_db = -4.0
 
+[node name="FadeLayer" type="CanvasLayer" parent="."]
+
+[node name="FadeRect" type="ColorRect" parent="FadeLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
 [node name="HUD" type="CanvasLayer" parent="."]
 
 [node name="Label" type="Label" parent="HUD"]
@@ -119,6 +130,11 @@ offset_right = 520.0
 offset_bottom = 420.0
 
 [node name="VBox" type="VBoxContainer" parent="HUD/Dialogue"]
+
+[node name="Portrait" type="TextureRect" parent="HUD/Dialogue/VBox"]
+custom_minimum_size = Vector2(96, 96)
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Text" type="Label" parent="HUD/Dialogue/VBox"]
 text = ""
@@ -189,6 +205,21 @@ grow_vertical = 2
 
 [node name="Title" type="Label" parent="HUD/Pause/VBox"]
 text = "PAUSED"
+
+[node name="Toast" type="PanelContainer" parent="HUD"]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -170.0
+offset_top = 64.0
+offset_right = 170.0
+offset_bottom = 104.0
+grow_horizontal = 2
+
+[node name="ToastLabel" type="Label" parent="HUD/Toast"]
+text = ""
+horizontal_alignment = 1
 
 [node name="Resume" type="Button" parent="HUD/Pause/VBox"]
 text = "Resume"

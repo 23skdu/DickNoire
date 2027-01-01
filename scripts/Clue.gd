@@ -48,6 +48,8 @@ func interact(_player: Node3D) -> void:
 		GameManager.collect_clue(clue_id, description)
 		collected.emit(clue_id)
 		var game = get_tree().get_first_node_in_group("game")
-		if game and game.has_method("play_clue"):
+		if game and game.has_method("notify_clue_collected"):
+			game.notify_clue_collected(title if title != "" else clue_id)
+		elif game and game.has_method("play_clue"):
 			game.play_clue()
 	queue_free()

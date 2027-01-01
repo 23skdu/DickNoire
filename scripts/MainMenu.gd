@@ -5,6 +5,19 @@ extends Control
 @onready var settings_panel: PanelContainer = $SettingsPanel
 @onready var volume_slider: HSlider = $SettingsPanel/VBox/Volume
 @onready var close_settings: Button = $SettingsPanel/VBox/CloseSettings
+@onready var fade_rect: ColorRect = $FadeRect
+
+const FADE_SECONDS := 0.6
+var fade_elapsed: float = 0.0
+
+
+func _process(delta: float) -> void:
+	# Fade-in (S3), stepped from elapsed time so tests stay deterministic.
+	if fade_elapsed < FADE_SECONDS and fade_rect != null:
+		fade_elapsed += delta
+		var c := fade_rect.color
+		c.a = clampf(1.0 - fade_elapsed / FADE_SECONDS, 0.0, 1.0)
+		fade_rect.color = c
 
 func _ready() -> void:
 	theme = load("res://themes/noir_theme.tres")

@@ -124,7 +124,7 @@ is one commit and must keep `make precommit` green.
 |------|--------|--------|
 | S1 Solid rooms | ✅ done | `use_collision=true` on all CSG floor/walls (6 rooms); `_test_rooms` collision flags + `_test_player_movement` floor-settle/wall-block checks |
 | S2 Case briefing & HUD | ✅ done | Briefing panel (`briefing_pending`, title+summary, click/E dismiss) + HUD title/case-progress/reputation; HUD & briefing tests |
-| S3 Feedback pass | ⏳ planned | — |
+| S3 Feedback pass | ✅ done | Clue toast (`notify_clue_collected`), Game/MainMenu fade-ins, dialogue bust portraits; toast/fade/portrait tests |
 | S4 Main menu chapters | ⏳ planned | — |
 | S5 Localization & pause | ⏳ planned | — |
 | S6 Audio & music | ⏳ planned | — |

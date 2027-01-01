@@ -35,3 +35,4 @@ ui.title,DICK NOIRE
 ui.reputation,Reputation: {value}
 ui.briefing_title,"Chapter {chapter}: {title}"
 ui.briefing_hint,Click or press E to begin
+ui.clue_found,"Clue found: {title}"

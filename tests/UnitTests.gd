@@ -22,7 +22,7 @@ const PAD_AXIS_ACTIONS: Array[String] = [
 const PAD_BUTTON_ACTIONS: Array[String] = [
 	"interact", "inventory", "deduction", "accusation",
 ]
-const EXPECTED_TRANSLATIONS: int = 36
+const EXPECTED_TRANSLATIONS: int = 37
 ## Floor on the number of sprite assets the art-style gate covers.
 const EXPECTED_ART_ASSETS: int = 20
 const ArtStyle := preload("res://tests/ArtStyle.gd")
@@ -716,6 +716,19 @@ func _test_game_scene(gm) -> void:
 	_check(is_equal_approx(game.footstep_cooldown, 0.35), "play_footstep should re-arm after the cooldown")
 	game.play_clue()
 
+	# --- clue toast + scene fade (S3) ------------------------------------------
+	_check(not game.toast_panel.visible, "toast should start hidden")
+	game.notify_clue_collected("Dock Ledger")
+	_check(game.toast_panel.visible, "collecting a clue should show the toast")
+	_check(game.toast_label.text == "Clue found: Dock Ledger",
+		"toast text wrong: " + game.toast_label.text)
+	_check(is_equal_approx(game.fade_rect.color.a, 1.0),
+		"scene should start faded-in from black (alpha %s)" % game.fade_rect.color.a)
+	game._process(3.0)
+	_check(not game.toast_panel.visible, "toast should auto-hide after its timer")
+	_check(is_equal_approx(game.fade_rect.color.a, 0.0),
+		"fade-in should complete (alpha %s)" % game.fade_rect.color.a)
+
 	# --- dialogue -----------------------------------------------------------
 	var npc = load("res://scenes/NPC.tscn").instantiate()
 	npc.npc_name = "Witness"
@@ -723,6 +736,7 @@ func _test_game_scene(gm) -> void:
 
 	game.open_dialogue(npc)
 	_check(game.dialogue_panel.visible, "dialogue panel should open")
+	_check(game.dialogue_portrait.texture != null, "dialogue should show the speaker bust portrait (S3)")
 	_check(game.dialogue_text.text == "Witness: Hello there.", "dialogue text wrong: " + game.dialogue_text.text)
 	game._on_dialogue_next()
 	_check(game.dialogue_text.text == "Witness: Answer the question.", "dialogue did not advance: " + game.dialogue_text.text)
@@ -863,6 +877,10 @@ func _test_main_menu(gm) -> void:
 	var menu = load("res://scenes/MainMenu.tscn").instantiate()
 	add_child(menu)
 	_check(menu.title.text == "DICK NOIRE", "menu title wrong: " + menu.title.text)
+	# fade-in (S3): starts opaque black, clears after FADE_SECONDS of _process
+	_check(is_equal_approx(menu.fade_rect.color.a, 1.0), "menu should start faded from black")
+	menu._process(0.6)
+	_check(is_equal_approx(menu.fade_rect.color.a, 0.0), "menu fade-in should complete")
 
 	var labels := []
 	var chapter_buttons := 0
