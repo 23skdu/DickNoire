@@ -33,6 +33,7 @@ const SpriteLibraryScript := preload("res://scripts/SpriteLibrary.gd")
 @onready var music_player: AudioStreamPlayer = $Audio/MusicPlayer
 @onready var typewriter_player: AudioStreamPlayer = $Audio/TypewriterPlayer
 @onready var stinger_player: AudioStreamPlayer = $Audio/StingerPlayer
+@onready var narration_player: AudioStreamPlayer = $Audio/NarrationPlayer
 @onready var rain_player: AudioStreamPlayer = $Audio/RainPlayer
 @onready var fade_rect: ColorRect = $FadeLayer/FadeRect
 @onready var toast_panel: PanelContainer = $HUD/Toast
@@ -232,13 +233,26 @@ func _show_briefing_if_pending() -> void:
 		"chapter": int(case.get("chapter")), "title": str(case.get("title"))})
 	briefing_summary.text = str(case.get("summary"))
 	briefing_panel.visible = true
+	# Voice-over narration of the case briefing (S16), when audio exists.
+	play_narration("res://assets/audio/vo/case_%d.wav" % int(case.get("chapter")))
 
 
 func dismiss_briefing() -> void:
 	if briefing_panel.visible:
 		briefing_panel.visible = false
 		GameManager.briefing_pending = false
+		narration_player.stop()
 		_sync_input()
+
+
+## Plays a voice-over clip if one exists (S16); mod cases without recorded
+## narration simply stay silent. Returns whether anything played.
+func play_narration(path: String) -> bool:
+	if not ResourceLoader.exists(path):
+		return false
+	narration_player.stream = load(path)
+	narration_player.play()
+	return true
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -291,7 +305,7 @@ func _on_pause_main_menu() -> void:
 
 
 func _stop_all_audio() -> void:
-	for path in ["Audio/RainPlayer", "Audio/FootstepPlayer", "Audio/CluePlayer", "Audio/MusicPlayer", "Audio/TypewriterPlayer", "Audio/StingerPlayer"]:
+	for path in ["Audio/RainPlayer", "Audio/FootstepPlayer", "Audio/CluePlayer", "Audio/MusicPlayer", "Audio/TypewriterPlayer", "Audio/StingerPlayer", "Audio/NarrationPlayer"]:
 		var p = get_node_or_null(path)
 		if p != null:
 			p.stop()
@@ -624,6 +638,7 @@ func _on_accuse(suspect: String) -> void:
 			if chapter == 11:
 				# Ending beat (S9): the thread through every case resolves here.
 				accusation_outcome.text += " " + tr("ui.case_closed_ending")
+				play_narration("res://assets/audio/vo/ending.wav")
 		else:
 			accusation_outcome.text = tr("ui.already_behind_bars").format({"name": culprit})
 		GameManager.save_game()

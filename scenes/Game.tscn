@@ -104,6 +104,10 @@ stream = ExtResource("10")
 volume_db = -4.0
 bus = "SFX"
 
+[node name="NarrationPlayer" type="AudioStreamPlayer" parent="Audio"]
+volume_db = -2.0
+bus = "SFX"
+
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_noir")
 

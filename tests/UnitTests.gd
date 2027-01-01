@@ -131,7 +131,7 @@ func _find_by_property(node: Node, prop: String, out: Array) -> void:
 # Game.tscn autoplays rain; stop every player before freeing so the dummy
 # headless audio driver does not keep the playbacks alive until exit.
 func _stop_audio(game) -> void:
-	for path in ["Audio/RainPlayer", "Audio/FootstepPlayer", "Audio/CluePlayer", "Audio/MusicPlayer", "Audio/TypewriterPlayer", "Audio/StingerPlayer"]:
+	for path in ["Audio/RainPlayer", "Audio/FootstepPlayer", "Audio/CluePlayer", "Audio/MusicPlayer", "Audio/TypewriterPlayer", "Audio/StingerPlayer", "Audio/NarrationPlayer"]:
 		var player = game.get_node_or_null(path)
 		if player != null:
 			player.stop()
@@ -755,12 +755,18 @@ func _test_game_scene(gm) -> void:
 		"briefing title wrong: " + game.briefing_title.text)
 	_check(game.briefing_summary.text == "A missing cigarette case leads Dick Noire into the docks.",
 		"briefing summary wrong: " + game.briefing_summary.text)
+	_check(game.narration_player.stream != null
+		and game.narration_player.stream.resource_path.contains("assets/audio/vo/case_1.wav"),
+		"briefing should start case 1 voice-over (S16)")
+	_check(game.play_narration("res://assets/audio/vo/no_such_clip.wav") == false,
+		"missing narration clip should be a silent no-op (mod cases)")
 	game._process(0.0)
 	_check(game.player.frozen, "open briefing should freeze the player")
 	var click := InputEventMouseButton.new()
 	click.pressed = true
 	game._unhandled_input(click)
 	_check(not game.briefing_panel.visible, "click should dismiss the briefing")
+	_check(not game.narration_player.playing, "dismissing should stop the narration (S16)")
 	_check(not gm.briefing_pending, "dismissing should clear briefing_pending")
 	_check(not game.player.frozen, "dismissing the briefing should unfreeze the player")
 
@@ -861,6 +867,9 @@ func _test_game_scene(gm) -> void:
 	_check(game.music_player.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD
 		and game.music_player.stream.loop_end > 0,
 		"music must loop forward over its whole length")
+	for n in range(1, 12):
+		_check(ResourceLoader.exists("res://assets/audio/vo/case_%d.wav" % n),
+			"voice-over clip for case %d missing (S16)" % n)
 	game.play_typewriter()
 	_check(game.typewriter_player.pitch_scale >= 0.9 and game.typewriter_player.pitch_scale <= 1.12,
 		"typewriter pitch should vary in [0.9, 1.12] (got %s)" % game.typewriter_player.pitch_scale)
@@ -1061,6 +1070,9 @@ func _test_game_scene(gm) -> void:
 	_check(gm.is_chapter_solved(11), "chapter 11 should be recorded as solved")
 	_check(game.accusation_outcome.text.contains("case closed"),
 		"chapter 11 should show the ending line, got: " + game.accusation_outcome.text)
+	_check(game.narration_player.stream != null
+		and game.narration_player.stream.resource_path.contains("assets/audio/vo/ending.wav"),
+		"chapter 11 should play the ending voice-over (S16)")
 	gm._load_case(1)
 	game._refresh_accusation()
 
