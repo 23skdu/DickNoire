@@ -223,3 +223,33 @@ func load_game() -> bool:
 
 func has_save() -> bool:
 	return FileAccess.file_exists("user://save.cfg")
+
+
+# --- save peeks (S4): read progress for the main menu without loading a game
+# into the manager (which would clobber the state Continue relies on).
+
+func _peek_cfg() -> ConfigFile:
+	var cfg := ConfigFile.new()
+	if cfg.load("user://save.cfg") != OK:
+		return null
+	return cfg
+
+
+func saved_chapter() -> int:
+	var cfg := _peek_cfg()
+	return int(cfg.get_value("game", "chapter", 1)) if cfg != null else 1
+
+
+func saved_reputation() -> int:
+	var cfg := _peek_cfg()
+	return int(cfg.get_value("game", "reputation", 0)) if cfg != null else 0
+
+
+func saved_solved_chapters() -> Array[int]:
+	var out: Array[int] = []
+	var cfg := _peek_cfg()
+	if cfg == null:
+		return out
+	for ch in cfg.get_value("game", "solved_chapters", []):
+		out.append(int(ch))
+	return out

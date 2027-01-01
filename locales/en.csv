@@ -36,3 +36,7 @@ ui.reputation,Reputation: {value}
 ui.briefing_title,"Chapter {chapter}: {title}"
 ui.briefing_hint,Click or press E to begin
 ui.clue_found,"Clue found: {title}"
+ui.chapter_button,"Chapter {chapter}: {title}"
+ui.solved_suffix," ✓"
+ui.locked_suffix," (locked)"
+ui.menu_progress,"Solved {solved}/{total} · Reputation: {rep}"

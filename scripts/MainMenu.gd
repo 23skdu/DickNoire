@@ -1,11 +1,12 @@
 extends Control
 
-@onready var vbox: VBoxContainer = $VBoxContainer
+@onready var vbox: VBoxContainer = $ChapterScroll/VBoxContainer
 @onready var title: Label = $Title
 @onready var settings_panel: PanelContainer = $SettingsPanel
 @onready var volume_slider: HSlider = $SettingsPanel/VBox/Volume
 @onready var close_settings: Button = $SettingsPanel/VBox/CloseSettings
 @onready var fade_rect: ColorRect = $FadeRect
+@onready var reputation_label: Label = $ReputationLabel
 
 const FADE_SECONDS := 0.6
 var fade_elapsed: float = 0.0
@@ -23,7 +24,11 @@ func _ready() -> void:
 	theme = load("res://themes/noir_theme.tres")
 	title.text = tr("ui.title")
 	_load_settings()
-	# case discovery
+	# case discovery, sorted by chapter number (S4): filesystem order lists
+	# case_10/case_11 before case_2, so the raw DirAccess order must not reach
+	# the player. Solved chapters are marked, and chapters past the unlock
+	# frontier (first unsolved chapter, or the saved chapter) are locked.
+	var cases := []
 	var dir := DirAccess.open("res://resources/cases")
 	if dir:
 		dir.list_dir_begin()
@@ -32,16 +37,33 @@ func _ready() -> void:
 			if not dir.current_is_dir() and file_name.ends_with(".tres"):
 				var case_res = load("res://resources/cases/" + file_name)
 				if case_res != null:
-					var btn := Button.new()
-					var ch := int(case_res.get("chapter"))
-					var ttl := str(case_res.get("title"))
-					btn.text = "Chapter %d: %s" % [ch, ttl]
-					btn.custom_minimum_size = Vector2(260, 40)
-					var chapter := ch
-					btn.pressed.connect(func(): GameManager.start_chapter(chapter))
-					vbox.add_child(btn)
+					cases.append({"chapter": int(case_res.get("chapter")), "title": str(case_res.get("title"))})
 			file_name = dir.get_next()
 		dir.list_dir_end()
+	cases.sort_custom(func(a, b): return int(a["chapter"]) < int(b["chapter"]))
+	var solved_saved := GameManager.saved_solved_chapters()
+	var frontier := 1
+	for ch in solved_saved:
+		frontier = maxi(frontier, ch + 1)
+	frontier = maxi(frontier, GameManager.saved_chapter())
+	for entry in cases:
+		var ch := int(entry["chapter"])
+		var btn := Button.new()
+		btn.text = tr("ui.chapter_button").format({"chapter": ch, "title": str(entry["title"])})
+		if solved_saved.has(ch):
+			btn.text += tr("ui.solved_suffix")
+		elif ch > frontier:
+			btn.text += tr("ui.locked_suffix")
+			btn.disabled = true
+		btn.custom_minimum_size = Vector2(280, 40)
+		var chapter := ch
+		btn.pressed.connect(func(): GameManager.start_chapter(chapter))
+		vbox.add_child(btn)
+	if GameManager.has_save():
+		reputation_label.text = tr("ui.menu_progress").format({
+			"solved": solved_saved.size(), "total": cases.size(),
+			"rep": GameManager.saved_reputation()})
+		reputation_label.visible = true
 
 	if GameManager.has_save():
 		var cont_btn := Button.new()

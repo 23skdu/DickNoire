@@ -22,7 +22,7 @@ const PAD_AXIS_ACTIONS: Array[String] = [
 const PAD_BUTTON_ACTIONS: Array[String] = [
 	"interact", "inventory", "deduction", "accusation",
 ]
-const EXPECTED_TRANSLATIONS: int = 37
+const EXPECTED_TRANSLATIONS: int = 41
 ## Floor on the number of sprite assets the art-style gate covers.
 const EXPECTED_ART_ASSETS: int = 20
 const ArtStyle := preload("res://tests/ArtStyle.gd")
@@ -211,6 +211,9 @@ func _test_save_file(gm) -> void:
 		dir.remove("save.cfg")
 	_check(not gm.has_save(), "has_save() should be false without a save file")
 	_check(gm.load_game() == false, "load_game() should fail without a save file")
+	# save peeks (S4) fall back to defaults with no save file
+	_check(gm.saved_chapter() == 1 and gm.saved_reputation() == 0 and gm.saved_solved_chapters().is_empty(),
+		"save peeks should default without a save file")
 
 	# full round trip: chapter + clues + reputation + case progress
 	gm.current_chapter = 4
@@ -245,6 +248,12 @@ func _test_save_file(gm) -> void:
 		"broken_alibis not restored: %s" % str(gm.broken_alibis))
 	_check(gm.current_case != null and gm.current_case.get("chapter") == 4,
 		"case for the saved chapter was not loaded")
+	# peeks (S4) read the same file the menu uses, independent of live state
+	gm.solved_chapters.clear()
+	gm.reputation = 0
+	_check(gm.saved_chapter() == 4 and gm.saved_reputation() == 30
+		and gm.saved_solved_chapters().size() == 2 and gm.saved_solved_chapters()[1] == 4,
+		"save peeks wrong: ch=%s rep=%s solved=%s" % [gm.saved_chapter(), gm.saved_reputation(), gm.saved_solved_chapters()])
 	_reset_manager(gm)
 	gm.save_game()
 
@@ -874,6 +883,12 @@ func _test_game_scene(gm) -> void:
 # --- main menu ---------------------------------------------------------------
 
 func _test_main_menu(gm) -> void:
+	# saved progress the menu marks/locks against (S4)
+	gm.solved_chapters.clear()
+	gm.solved_chapters.append(1)
+	gm.reputation = 25
+	gm.current_chapter = 1
+	gm.save_game()
 	var menu = load("res://scenes/MainMenu.tscn").instantiate()
 	add_child(menu)
 	_check(menu.title.text == "DICK NOIRE", "menu title wrong: " + menu.title.text)
@@ -889,7 +904,22 @@ func _test_main_menu(gm) -> void:
 		if String(c.text).begins_with("Chapter "):
 			chapter_buttons += 1
 	_check(chapter_buttons == CASE_COUNT, "expected %d chapter buttons, got %d" % [CASE_COUNT, chapter_buttons])
-	_check(labels.has("Chapter 1: The Cigarette Case"), "chapter 1 button label wrong: " + str(labels))
+	# S4: sorted 1..11 (not filesystem order), solved marked, frontier locked
+	var order: Array[int] = []
+	for c in menu.vbox.get_children():
+		if String(c.text).begins_with("Chapter "):
+			order.append(String(c.text).split(":")[0].replace("Chapter ", "").to_int())
+	_check(order == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "chapter buttons not sorted: %s" % str(order))
+	_check(labels.has("Chapter 1: The Cigarette Case ✓"), "solved chapter should be marked: " + str(labels))
+	_check(labels.has("Chapter 3: Dead Man's Ledger (locked)"), "chapter past frontier should be locked: " + str(labels))
+	_check(menu.reputation_label.visible
+		and menu.reputation_label.text == "Solved 1/11 · Reputation: 25",
+		"menu progress label wrong: '%s'" % menu.reputation_label.text)
+	for c in menu.vbox.get_children():
+		if String(c.text).begins_with("Chapter 2:"):
+			_check(not c.disabled, "frontier chapter 2 should be unlocked")
+		if String(c.text).begins_with("Chapter 3:"):
+			_check(c.disabled, "locked chapter 3 button should be disabled")
 	_check(labels.has("Settings"), "Settings button missing")
 	_check(labels.has("Quit"), "Quit button missing")
 	_check(labels.has("Continue") == gm.has_save(), "Continue button should mirror has_save()")
@@ -926,6 +956,9 @@ func _test_main_menu(gm) -> void:
 
 	menu._on_volume_changed(1.0)
 	menu.free()
+	gm.solved_chapters.clear()
+	gm.reputation = 0
+	gm.save_game()
 
 
 # --- localization ------------------------------------------------------------
