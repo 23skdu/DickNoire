@@ -128,7 +128,7 @@ is one commit and must keep `make precommit` green.
 | S4 Main menu chapters | ✅ done | Sorted by `chapter`, solved ✓, locked past frontier (disabled), `ScrollContainer`, progress label; `saved_*` peek helpers + menu/save tests |
 | S5 Localization & pause | ✅ done | All user strings via `tr()` (47 keys, none unused; dead `ui.play` removed), gamepad Start pause via `pause` action; localization/input/movement tests |
 | S6 Audio & music | ✅ done | `tools/generate_audio.py` (looping rain, jazz-noir loop, typewriter tick, stinger), Music/SFX buses, runtime loop guarantee; bus/loop/SFX tests |
-| S7 Interrogation depth | ⏳ planned | — |
+| S7 Interrogation depth | ✅ done | `pressure_seconds` timers (Ch. 2 = 30 s, wrong evidence −5 s, expiry shuts suspect down) + remembered-confession replay; dialogue/case tests |
 | S8 Moiré alignment | ⏳ planned | — |
 | S9 Progression & settings | ⏳ planned | — |
 | S10 Hardening & release | ⏳ planned | — |

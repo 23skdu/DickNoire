@@ -13,3 +13,6 @@ extends Resource
 ## Presenting this clue breaks the suspect's story.
 @export var contradiction_clue: String = ""
 @export_multiline var confession: String = ""
+## Timed-interrogation allowance in seconds (S7); 0 = untimed. Chapter 2
+## suspects are under pressure: run out of composure and they shut down.
+@export var pressure_seconds: int = 0

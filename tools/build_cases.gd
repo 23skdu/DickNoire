@@ -18,7 +18,8 @@ const DOC_BEGIN := "<!-- CASES:BEGIN -->"
 const DOC_END := "<!-- CASES:END -->"
 
 # clue:    [id, title, room, spot, icon, description]
-# suspect: [name, archetype, room, spot, contradiction, [lines], confession]
+# suspect: [name, archetype, room, spot, contradiction, [lines], confession,
+#           pressure_seconds? (S7 timed interrogation; chapter 2 = 30)]
 const CASES := [
 	{
 		"chapter": 1, "title": "The Cigarette Case", "accent": Color(0.85, 0.12, 0.12),
@@ -51,13 +52,13 @@ const CASES := [
 		"suspects": [
 			["Silk Malone", "mobster", "blue_parrot", 0, "locket",
 				["Vivian sang her set and left. End of story.", "I run a clean joint, detective.", "Ask the band, not me."],
-				"That locket... the councilman gave it to her. He came looking for her that night."],
+				"That locket... the councilman gave it to her. He came looking for her that night.", 30],
 			["Councilman Voss", "aristocrat", "mansion", 0, "photo_alibi",
 				["I was home all evening, with the doors locked.", "My wife has enemies. Find them.", "I'll have your license for this."],
-				"She was going to the papers. I only wanted the letters back. It went wrong."],
+				"She was going to the papers. I only wanted the letters back. It went wrong.", 30],
 			["Mara Voss", "femme_fatale", "precinct", 0, "blackmail_letter",
 				["Back again, Noire? I'm on the right side this time.", "The councilman is my cousin. Leave family out of it.", "I didn't write any letters."],
-				"Vivian wrote it, not me. I just told her where to send it."],
+				"Vivian wrote it, not me. I just told her where to send it.", 30],
 		],
 	},
 	{
@@ -264,6 +265,7 @@ func _init() -> void:
 			s.contradiction_clue = row[4]
 			s.dialogue = PackedStringArray(row[5])
 			s.confession = row[6]
+			s.pressure_seconds = int(row[7]) if row.size() > 7 else 0
 			c.suspects.append(s)
 		var path := "res://resources/cases/case_%d.tres" % c.chapter
 		var err := ResourceSaver.save(c, path)

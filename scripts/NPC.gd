@@ -7,6 +7,8 @@ const SpriteLibraryScript := preload("res://scripts/SpriteLibrary.gd")
 @export var dialogue: PackedStringArray = PackedStringArray(["..."])
 @export var contradiction_clue: String = ""
 @export var confession: String = ""
+## Seconds of composure before this suspect shuts down (S7); 0 = untimed.
+@export var pressure_seconds: int = 0
 
 var dialogue_index := 0
 var anim_sprite: AnimatedSprite3D

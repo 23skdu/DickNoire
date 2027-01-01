@@ -42,6 +42,7 @@ room = "blue_parrot"
 dialogue = PackedStringArray("Vivian sang her set and left. End of story.", "I run a clean joint, detective.", "Ask the band, not me.")
 contradiction_clue = "locket"
 confession = "That locket... the councilman gave it to her. He came looking for her that night."
+pressure_seconds = 30
 
 [sub_resource type="Resource" id="Resource_j45th"]
 script = ExtResource("3_auo6v")
@@ -51,6 +52,7 @@ room = "mansion"
 dialogue = PackedStringArray("I was home all evening, with the doors locked.", "My wife has enemies. Find them.", "I\'ll have your license for this.")
 contradiction_clue = "photo_alibi"
 confession = "She was going to the papers. I only wanted the letters back. It went wrong."
+pressure_seconds = 30
 
 [sub_resource type="Resource" id="Resource_kmvee"]
 script = ExtResource("3_auo6v")
@@ -60,6 +62,7 @@ room = "precinct"
 dialogue = PackedStringArray("Back again, Noire? I\'m on the right side this time.", "The councilman is my cousin. Leave family out of it.", "I didn\'t write any letters.")
 contradiction_clue = "blackmail_letter"
 confession = "Vivian wrote it, not me. I just told her where to send it."
+pressure_seconds = 30
 
 [resource]
 script = ExtResource("2_xqfvu")

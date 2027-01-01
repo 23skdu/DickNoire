@@ -37,6 +37,7 @@ const SpriteLibraryScript := preload("res://scripts/SpriteLibrary.gd")
 @onready var toast_panel: PanelContainer = $HUD/Toast
 @onready var toast_label: Label = $HUD/Toast/ToastLabel
 @onready var dialogue_portrait: TextureRect = $HUD/Dialogue/VBox/Portrait
+@onready var pressure_label: Label = $HUD/Dialogue/VBox/Pressure
 
 const FADE_SECONDS := 0.6
 const TOAST_SECONDS := 2.5
@@ -46,6 +47,10 @@ var footstep_cooldown: float = 0.0
 var presented_clues: Array[String] = []
 var fade_elapsed: float = 0.0
 var toast_timer: float = 0.0
+## Timed interrogation (S7): seconds of composure left with the current
+## suspect; 0 = untimed conversation.
+var pressure_remaining: float = 0.0
+const PRESSURE_PRESENT_COST := 5.0
 
 func _ready() -> void:
 	add_to_group("game")
@@ -156,6 +161,7 @@ func _populate_room(room_name: String, room_node: Node) -> void:
 		npc.dialogue = sd.dialogue
 		npc.contradiction_clue = sd.contradiction_clue
 		npc.confession = sd.confession
+		npc.pressure_seconds = int(sd.get("pressure_seconds"))
 		npc.position = spot.position
 		room_node.add_child(npc)
 
@@ -304,6 +310,7 @@ func _process(delta: float) -> void:
 		toast_timer -= delta
 		if toast_timer <= 0.0:
 			toast_panel.visible = false
+	_advance_pressure(delta)
 	hud_label.text = _hud_text()
 	if player.current_interactable != null and not _any_panel_open():
 		var it = player.current_interactable
@@ -364,6 +371,27 @@ func _advance_fade(delta: float) -> void:
 	c.a = clampf(1.0 - fade_elapsed / FADE_SECONDS, 0.0, 1.0)
 	fade_rect.color = c
 
+func _is_broken(npc) -> bool:
+	return npc != null and GameManager.has_broken_alibi(str(npc.get("npc_name")))
+
+
+## Timed interrogation tick (S7): composure drains while dialogue is open;
+## running out closes the conversation with no penalty beyond the lost chance.
+func _advance_pressure(delta: float) -> void:
+	if not dialogue_panel.visible or current_npc == null or pressure_remaining <= 0.0:
+		return
+	pressure_remaining -= delta
+	if pressure_remaining <= 0.0:
+		pressure_remaining = 0.0
+		var suspect_name := str(current_npc.npc_name)
+		_finish_dialogue()
+		prompt_label.text = tr("ui.suspect_shut_down").format({"name": suspect_name})
+		prompt_label.visible = true
+		return
+	pressure_label.visible = true
+	pressure_label.text = tr("ui.pressure_remaining").format({"seconds": int(ceil(pressure_remaining))})
+
+
 func open_dialogue(npc) -> void:
 	current_npc = npc
 	current_npc.reset_dialogue()
@@ -375,7 +403,36 @@ func open_dialogue(npc) -> void:
 		dialogue_portrait.texture = SpriteLibraryScript.bust(str(current_npc.get("archetype")))
 	presented_clues.clear()
 	evidence_box.visible = false
-	_update_dialogue_text()
+	if _is_broken(current_npc):
+		# Remembered confession (S7): a broken suspect replays the confession
+		# and reacts, instead of restarting the generic script untimed.
+		pressure_remaining = 0.0
+		pressure_label.visible = false
+		if current_npc.has_method("set_animation"):
+			current_npc.set_animation("react")
+		var confession := str(current_npc.get("confession"))
+		if confession != "":
+			dialogue_text.text = tr("ui.confession").format({"name": current_npc.npc_name, "text": confession})
+		else:
+			dialogue_text.text = tr("ui.you_got_me").format({"name": current_npc.npc_name})
+		play_typewriter()
+	else:
+		pressure_remaining = float(int(current_npc.get("pressure_seconds")))
+		pressure_label.visible = pressure_remaining > 0.0
+		if pressure_label.visible:
+			pressure_label.text = tr("ui.pressure_remaining").format({"seconds": int(pressure_remaining)})
+		_update_dialogue_text()
+	_sync_input()
+
+
+func _finish_dialogue() -> void:
+	if current_npc != null and current_npc.has_method("set_animation"):
+		current_npc.set_animation("idle")
+	dialogue_panel.visible = false
+	evidence_box.visible = false
+	pressure_remaining = 0.0
+	pressure_label.visible = false
+	current_npc = null
 	_sync_input()
 
 func _update_dialogue_text() -> void:
@@ -387,13 +444,11 @@ func _update_dialogue_text() -> void:
 func _on_dialogue_next() -> void:
 	if current_npc == null:
 		return
+	if _is_broken(current_npc):
+		_finish_dialogue()
+		return
 	if not current_npc.advance():
-		if current_npc.has_method("set_animation"):
-			current_npc.set_animation("idle")
-		dialogue_panel.visible = false
-		current_npc = null
-		evidence_box.visible = false
-		_sync_input()
+		_finish_dialogue()
 	else:
 		_update_dialogue_text()
 
@@ -441,6 +496,9 @@ func _present_clue(clue_id: String) -> void:
 	evidence_box.visible = false
 	var desc = GameManager.get_clue_description(clue_id)
 	if current_npc.contradiction_clue == clue_id:
+		# Broken: the pressure timer stops with the confession (S7).
+		pressure_remaining = 0.0
+		pressure_label.visible = false
 		play_stinger()
 		if current_npc.has_method("set_animation"):
 			current_npc.set_animation("react")
@@ -452,16 +510,14 @@ func _present_clue(clue_id: String) -> void:
 		else:
 			dialogue_text.text = tr("ui.you_got_me").format({"name": current_npc.npc_name})
 	else:
+		# Wrong evidence under pressure costs composure (S7).
+		if pressure_remaining > 0.0:
+			pressure_remaining = maxf(0.0, pressure_remaining - PRESSURE_PRESENT_COST)
 		dialogue_text.text = tr("ui.hmm_interesting").format({"name": current_npc.npc_name, "desc": desc})
 	_sync_input()
 
 func _on_dialogue_close() -> void:
-	if current_npc != null and current_npc.has_method("set_animation"):
-		current_npc.set_animation("idle")
-	dialogue_panel.visible = false
-	evidence_box.visible = false
-	current_npc = null
-	_sync_input()
+	_finish_dialogue()
 
 # --- accusation (R1) ---------------------------------------------------------
 

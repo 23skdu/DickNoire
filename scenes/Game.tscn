@@ -162,6 +162,10 @@ stretch_mode = 5
 [node name="Text" type="Label" parent="HUD/Dialogue/VBox"]
 text = ""
 
+[node name="Pressure" type="Label" parent="HUD/Dialogue/VBox"]
+visible = false
+text = "Composure: 30s"
+
 [node name="Evidence" type="VBoxContainer" parent="HUD/Dialogue/VBox"]
 visible = false
 

@@ -195,6 +195,12 @@ func break_alibi(suspect: String) -> void:
 		broken_alibis.append(suspect)
 
 
+## True once this suspect's story has been broken by evidence (S7) — dialogue
+## replays the confession instead of the generic script.
+func has_broken_alibi(suspect: String) -> bool:
+	return broken_alibis.has(suspect)
+
+
 ## Scene changes and quitting go through the manager so they are testable
 ## (roadmap R8).
 func goto_scene(path: String) -> void:

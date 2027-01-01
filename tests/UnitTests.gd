@@ -22,7 +22,7 @@ const PAD_AXIS_ACTIONS: Array[String] = [
 const PAD_BUTTON_ACTIONS: Array[String] = [
 	"interact", "inventory", "deduction", "accusation", "pause",
 ]
-const EXPECTED_TRANSLATIONS: int = 47
+const EXPECTED_TRANSLATIONS: int = 49
 ## Floor on the number of sprite assets the art-style gate covers.
 const EXPECTED_ART_ASSETS: int = 20
 const ArtStyle := preload("res://tests/ArtStyle.gd")
@@ -201,6 +201,8 @@ func _test_clue_helpers(gm) -> void:
 	gm.break_alibi("Eddie Malloy")
 	_check(gm.broken_alibis.size() == 1 and gm.broken_alibis[0] == "Eddie Malloy",
 		"break_alibi should record a suspect once: %s" % str(gm.broken_alibis))
+	_check(gm.has_broken_alibi("Eddie Malloy") and not gm.has_broken_alibi("Nobody"),
+		"has_broken_alibi wrong (S7)")
 	_check(gm.has_method("goto_scene") and gm.has_method("quit_game"),
 		"scene/quit helpers missing (roadmap R8)")
 
@@ -306,6 +308,12 @@ func _test_case_data(gm) -> void:
 	_check(cld.id == "" and cld.room == "office", "ClueData defaults wrong")
 	var sd = SuspectData.new()
 	_check(sd.name == "" and sd.archetype == "mobster", "SuspectData defaults wrong")
+	_check(sd.pressure_seconds == 0, "SuspectData pressure default should be untimed (S7)")
+	# chapter 2 is the timed-interrogation chapter (S7, design Ch. 2)
+	var case2 = load("res://resources/cases/case_2.tres")
+	for s in case2.suspects:
+		_check(int(s.get("pressure_seconds")) == 30,
+			"case 2 suspect %s should have 30s pressure (got %s)" % [s.name, s.get("pressure_seconds")])
 
 
 func _test_sprite_library() -> void:
@@ -816,6 +824,31 @@ func _test_game_scene(gm) -> void:
 	_check(game.dialogue_text.text == "Witness: I confess.",
 		"confession text wrong: " + game.dialogue_text.text)
 	game._on_dialogue_close()
+
+	# --- remembered confession + timed pressure (S7) ---------------------------
+	npc.pressure_seconds = 30
+	game.open_dialogue(npc)
+	_check(game.dialogue_text.text == "Witness: I confess.",
+		"broken suspect should replay confession, got: " + game.dialogue_text.text)
+	_check(is_equal_approx(game.pressure_remaining, 0.0) and not game.pressure_label.visible,
+		"broken suspect should not restart the pressure timer")
+	game._on_dialogue_next()
+	_check(game.current_npc == null, "Next should close a replayed confession")
+	gm.broken_alibis.clear()
+	game.open_dialogue(npc)
+	_check(is_equal_approx(game.pressure_remaining, 30.0),
+		"pressure should start at the suspect allowance (got %s)" % game.pressure_remaining)
+	_check(game.pressure_label.visible and game.pressure_label.text == "Composure: 30s",
+		"pressure label wrong: '%s'" % game.pressure_label.text)
+	game._present_clue("present_a")
+	_check(is_equal_approx(game.pressure_remaining, 25.0),
+		"wrong evidence should cost 5s composure (got %s)" % game.pressure_remaining)
+	game._process(25.0)
+	_check(game.current_npc == null and not game.dialogue_panel.visible,
+		"running out of composure should close the interrogation")
+	_check(game.prompt_label.text == "Witness shuts down. The moment is lost.",
+		"shutdown prompt wrong: " + game.prompt_label.text)
+	npc.pressure_seconds = 0
 
 	# --- deduction conclusion ------------------------------------------------
 	# A case file demands every clue of that case, not just one (R1).
